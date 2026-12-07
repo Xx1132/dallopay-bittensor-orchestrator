@@ -171,6 +171,7 @@ The recorded runs keep each stage's true mode, so a fallback stays labelled as a
 
 ## Submission documents
 
+- [docs/demo-video.mp4](docs/demo-video.mp4): 74-second demo video with narration (how it is made: [scripts/demo-video/](scripts/demo-video/README.md))
 - [docs/GTM.md](docs/GTM.md): go-to-market summary
 - [docs/DEMO_VIDEO_60s.md](docs/DEMO_VIDEO_60s.md): the 60-second demo video, shot by shot
 - [docs/LIVE_TEST.md](docs/LIVE_TEST.md): the real DalloPay payment-link run

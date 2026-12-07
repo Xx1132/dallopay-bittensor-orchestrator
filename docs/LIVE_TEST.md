@@ -1,8 +1,8 @@
 # Live test: a real DalloPay payment link
 
 On 2026-12-08 (KST) a real 0.1 USDC payment link on Base was created on dallopay.com and the orchestrator was run against
-the live endpoints with `DALLOPAY_DEMO_LINK` set. The link's id, the payee's DalloPay nickname and the full address are left
-out of this public record; the link is the owner's own.
+the live endpoints with `DALLOPAY_DEMO_LINK` set. The payee's DalloPay nickname and the full address are left out of this
+table; the link is the owner's own and appears in the demo video.
 
 | | |
 |---|---|

@@ -1,0 +1,10 @@
+[
+ ["s1","Stablecoin payments settle in seconds, and they can't be reversed. DalloPay checks every payment with six Bittensor subnets before any money moves."],
+ ["s2","Chutes structures the invoice. Bitsec inspects the address and memo. Synth prices the settlement risk. BitMind checks the receipt. Desearch researches the counterparty. And Numinous checks for impersonation."],
+ ["s3","Here's a real, ten-cent USDC payment link on DalloPay. It's read straight from DalloPay's API, with no LLM parsing. All gates pass, so it returns x402 payment requirements, and a signed settlement ticket."],
+ ["s4","Now, a forged receipt. BitMind, on subnet thirty-four, flags it as AI-generated, and the payment is blocked."],
+ ["s5","A fake Microsoft invoice with a new address. Numinous, on subnet six, knows Microsoft, so the payment is held for verification."],
+ ["s6","Every call is logged with its latency. Stages without credits are labelled fallback, never reported as live, and each subnet is verified on the Finney chain."],
+ ["s7","DalloPay brings this check to merchants, to AI agents that pay with x402, and to wallets, priced per check."],
+ ["s8","DalloPay. Safe stablecoin settlement, powered by Bittensor."]
+]
