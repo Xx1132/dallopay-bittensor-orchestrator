@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DalloPay · Decentralized Settlement Risk & Invoice Orchestrator</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314b8a6'/><path d='M9 16l5 5 9-10' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">D</span>
+      <div>
+        <h1>DalloPay Settlement Orchestrator</h1>
+        <p>Natural-language payment or DalloPay link → 6 Bittensor subnets → x402 authorisation or block, with an auditable evidence report.</p>
+      </div>
+    </div>
+    <div id="health" class="health" aria-live="polite"></div>
+  </header>
+
+  <main class="grid">
+    <section class="panel input" aria-labelledby="req-h">
+      <h2 id="req-h">Payment request</h2>
+      <div id="scenarios" class="chips" role="group" aria-label="Demo scenarios"></div>
+      <label for="text">Describe the payment in plain language, or paste a DalloPay payment link</label>
+      <textarea id="text" rows="6" spellcheck="false" placeholder="Pay Nimbus Design Studio 1,250 USDC on base to 0x… for invoice INV-…"></textarea>
+      <div class="row">
+        <div class="field">
+          <label for="evidence">Receipt / evidence image</label>
+          <input id="evidence" type="file" accept="image/*" />
+          <small id="evidence-state">none attached</small>
+        </div>
+        <div class="field">
+          <label for="horizon">Settlement window</label>
+          <select id="horizon">
+            <option value="1">1 hour</option>
+            <option value="24" selected>24 hours</option>
+            <option value="72">72 hours</option>
+            <option value="168">7 days</option>
+          </select>
+        </div>
+      </div>
+      <button id="run" class="primary">Run risk orchestration</button>
+      <p class="hint">Each stage calls its subnet live when it can. If it can't, it runs a fallback, labelled <b>FALLBACK</b> along with the reason. A <code>dallopay.com/pay/…</code> link is read from DalloPay's public API (read-only), so no LLM parsing is needed.</p>
+
+      <h2 class="mt">On-chain subnet registry <span id="block" class="muted"></span></h2>
+      <div id="registry" class="registry"><p class="muted">Reading Bittensor Finney…</p></div>
+    </section>
+
+    <section class="panel flow" aria-labelledby="flow-h">
+      <h2 id="flow-h">Pipeline</h2>
+      <div id="decision" class="decision idle"><span>Run a request to see the decision.</span></div>
+      <div class="stages" id="stages"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="calls">Call log</button>
+        <button role="tab" aria-selected="false" data-tab="invoice">Invoice JSON</button>
+        <button role="tab" aria-selected="false" data-tab="settlement">x402 settlement</button>
+        <button role="tab" aria-selected="false" data-tab="report">Audit report</button>
+      </div>
+      <div class="tabpanel" id="tab-calls">
+        <table class="calls"><thead><tr><th>Time</th><th>Stage</th><th>Target</th><th>Call</th><th>Status</th><th class="num">Latency</th></tr></thead><tbody id="calls"></tbody></table>
+      </div>
+      <div class="tabpanel" id="tab-invoice" hidden><pre id="invoice" class="code">—</pre></div>
+      <div class="tabpanel" id="tab-settlement" hidden><div id="settlement">—</div></div>
+      <div class="tabpanel" id="tab-report" hidden>
+        <div class="actions"><a id="dl-md" class="btn" href="#" aria-disabled="true">Download .md</a><a id="dl-json" class="btn" href="#" aria-disabled="true">Download .json</a></div>
+        <div id="narrative" class="narrative">—</div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">Subnets: SN64 Chutes · SN60 Bitsec · SN50 Synth · SN34 BitMind · SN22 Desearch — identities verified live against Finney storage. Demo addresses are synthetic.</footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

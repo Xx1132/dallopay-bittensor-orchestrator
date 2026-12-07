@@ -1,0 +1,25 @@
+{
+  "_note": "DEMO deny-list for the hackathon scenarios. Entries are fictitious test fixtures, NOT real sanctions data. In production, sync this file from the OFAC SDN digital-currency-address feed and your compliance vendor.",
+  "addresses": [
+    {
+      "address": "0xf3B1B046c1d276b918c061B4d751d8C456421dc9",
+      "list": "DEMO-SDN",
+      "label": "fixture: sanctioned mixer operator (synthetic address = keccak('dallopay-demo-sanctioned'))"
+    },
+    {
+      "address": "0x000000000000000000000000000000000000dEaD",
+      "list": "DEMO-burn",
+      "label": "fixture: burn address"
+    }
+  ],
+  "names": [
+    {
+      "name": "Shadow Ledger Exchange",
+      "list": "DEMO-SDN"
+    },
+    {
+      "name": "QuickFlip OTC",
+      "list": "DEMO-watchlist"
+    }
+  ]
+}

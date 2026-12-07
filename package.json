@@ -1,0 +1,18 @@
+{
+  "name": "dallopay-settlement-orchestrator",
+  "version": "2.0.0",
+  "description": "DalloPay Decentralized Settlement Risk & Invoice Orchestrator: six Bittensor subnets (SN64, SN60, SN50, SN34, SN22, SN6) gate a stablecoin/x402 settlement; DalloPay payment links are read as invoices.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.mjs",
+    "scenarios": "node scripts/run-scenarios.mjs",
+    "record-replay": "node scripts/record-replay.mjs",
+    "build-static": "node scripts/build-static.mjs",
+    "check-keys": "node scripts/check-keys.mjs"
+  }
+}

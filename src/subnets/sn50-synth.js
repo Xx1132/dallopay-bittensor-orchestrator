@@ -1,0 +1,135 @@
+// Stage C — Synth (SN50): probabilistic price-path forecasts → settlement-window FX,
+// volatility, slippage and stablecoin de-peg risk.
+//  • keyless live SN50 call: the validator meta-leaderboard (which forecasters are currently
+//    rewarded, and how fresh SN50 scoring is) — used to weight trust in the forecast.
+//  • with SYNTH_API_KEY: forecast percentiles for the volatile leg → implied volatility.
+//  • live spot data (non-subnet, CoinGecko) for stablecoin peg + fiat FX conversion.
+import { loggedFetch } from '../lib/calllog.js';
+import { runStage, meta } from './stage.js';
+import { realizedVolatility } from './sn50-realized.js';
+
+export const STABLE_IDS = { USDC: 'usd-coin', USDT: 'tether', DAI: 'dai', PYUSD: 'paypal-usd', EURC: 'euro-coin' };
+const USD_STABLES = ['USDC', 'USDT', 'DAI', 'PYUSD'];
+const VOLATILE = { BTC: 'bitcoin', WBTC: 'bitcoin', ETH: 'ethereum', WETH: 'ethereum', SOL: 'solana', TAO: 'bittensor' };
+// Conservative annualised vol priors, used only when SN50 forecasts are unavailable.
+export const VOL_PRIOR = { BTC: 0.55, WBTC: 0.55, ETH: 0.7, WETH: 0.7, SOL: 0.9, TAO: 1.1, EUR: 0.08, KRW: 0.1, JPY: 0.1, GBP: 0.08, SGD: 0.05 };
+const SYNTH_ASSETS = ['BTC', 'ETH', 'SOL', 'XAU'];
+const STATIC_FX = { EUR: 1.08, GBP: 1.27, KRW: 1 / 1380, JPY: 1 / 150, SGD: 0.74, EURC: 1.08 };
+
+/** 95% one-sided adverse move over a horizon (hours), from an annualised vol. */
+export const adverseMove = (annualVol, horizonH) => 1.645 * annualVol * Math.sqrt(horizonH / (24 * 365));
+
+/** Implied annualised vol from a forecast's 5th/95th percentile at the horizon. */
+export function impliedVolFromPercentiles(p05, p95, horizonH) {
+  if (!(p05 > 0 && p95 > p05)) return null;
+  return Math.log(p95 / p05) / (2 * 1.645) / Math.sqrt(horizonH / (24 * 365));
+}
+
+/** Pure risk model, shared by the live and fallback paths. */
+export function settlementRisk({ invoiceCurrency, settlementToken, pegPrice, vol, horizonH, amountUsd }) {
+  const signals = []; let risk = 0; let hardBlock = null; let review = null;
+  if (pegPrice != null && USD_STABLES.includes(settlementToken)) {
+    const dev = Math.abs(pegPrice - 1);
+    signals.push(`${settlementToken} spot $${pegPrice.toFixed(4)} (peg deviation ${(dev * 100).toFixed(2)}%)`);
+    if (dev >= 0.03) hardBlock = `${settlementToken} de-peg ${(dev * 100).toFixed(2)}% ≥ 3%`;
+    else if (dev >= 0.01) { risk += 0.4; review = `${settlementToken} peg stress ${(dev * 100).toFixed(2)}%`; }
+    else if (dev >= 0.003) risk += 0.1;
+  }
+  const sameLeg = invoiceCurrency === settlementToken || (invoiceCurrency === 'USD' && USD_STABLES.includes(settlementToken));
+  let move = 0;
+  if (!sameLeg && vol) {
+    move = adverseMove(vol, horizonH);
+    signals.push(`${invoiceCurrency}→${settlementToken} 95% adverse move over ${horizonH}h: ${(move * 100).toFixed(2)}%`);
+    risk += Math.min(0.6, move * 6);
+    if (move > 0.05 && amountUsd > 10000) review = review || `large cross-asset exposure (${(move * 100).toFixed(1)}% on $${Math.round(amountUsd).toLocaleString('en-US')})`;
+  } else if (sameLeg) signals.push('no cross-asset leg (invoice and settlement share a unit)');
+  else signals.push(`no volatility model for ${invoiceCurrency}`);
+  return { risk: Math.min(1, risk), hardBlock, review, move, signals };
+}
+
+async function spot(ctx, invoice) {
+  const ids = new Set(['usd-coin']);
+  if (STABLE_IDS[invoice.settlement_token]) ids.add(STABLE_IDS[invoice.settlement_token]);
+  if (VOLATILE[invoice.invoice_currency]) ids.add(VOLATILE[invoice.invoice_currency]);
+  const url = `${ctx.cfg.marketDataUrl}?ids=${[...ids].join(',')}&vs_currencies=usd,eur,krw,jpy,gbp,sgd`;
+  const r = await loggedFetch(ctx.log, { stage: 'C', subnet: 'market data (CoinGecko)', netuid: null, mode: 'live', call: 'simple/price' }, url, {}, ctx.cfg.stageTimeoutMs, ctx.fetch);
+  return r.ok ? r.data : null;
+}
+
+export function toUsd(invoice, px, sn50Price = null) {
+  const c = invoice.invoice_currency; const a = invoice.amount || 0;
+  if (c === 'USD' || USD_STABLES.includes(c)) return a;
+  if (VOLATILE[c]) return px?.[VOLATILE[c]]?.usd ? a * px[VOLATILE[c]].usd : sn50Price ? a * sn50Price : null;
+  const live = px?.['usd-coin']?.[c?.toLowerCase()];
+  if (live) return a / live;
+  return STATIC_FX[c] ? a * STATIC_FX[c] : a;
+}
+
+export function runMarketStage(ctx, invoice) {
+  const horizonH = ctx.request?.settlementHorizonHours ?? 24;
+  let pxPromise;
+  const getPx = () => (pxPromise ??= spot(ctx, invoice).catch(() => null));
+  const evaluate = async (vol, sn50Price = null) => {
+    const px = await getPx();
+    const pegPrice = STABLE_IDS[invoice.settlement_token] ? px?.[STABLE_IDS[invoice.settlement_token]]?.usd ?? null : null;
+    const amountUsd = toUsd(invoice, px, sn50Price);
+    const r = settlementRisk({ invoiceCurrency: invoice.invoice_currency, settlementToken: invoice.settlement_token, pegPrice, vol, horizonH, amountUsd: amountUsd ?? 0 });
+    if (!px) r.signals.push('spot market data unavailable — peg assumed');
+    if (amountUsd == null) {
+      r.signals.push(`no ${invoice.invoice_currency}/USD price — USD value unknown`);
+      r.review = r.review || `USD value of ${invoice.amount} ${invoice.invoice_currency} unknown — cannot size the settlement risk`;
+    } else if (!px?.[VOLATILE[invoice.invoice_currency]]?.usd && VOLATILE[invoice.invoice_currency] && sn50Price) {
+      r.signals.push(`USD value from the SN50 realized path's last ${invoice.invoice_currency} price $${sn50Price.toFixed(2)} (spot feed unavailable)`);
+    }
+    return { ...r, amountUsd, pegPrice };
+  };
+  const output = (r, extra) => ({ amountUsd: r.amountUsd == null ? null : Math.round(r.amountUsd * 100) / 100, pegPrice: r.pegPrice, adverseMove: r.move, horizonH, ...extra });
+
+  return runStage(ctx, 'C', {
+    hasKey: true, // the SN50 leaderboard is keyless; forecast percentiles need SYNTH_API_KEY
+    live: async () => {
+      const lb = await loggedFetch(ctx.log, meta(ctx, 'C', 'meta-leaderboard'), `${ctx.cfg.synth.url}/v2/meta-leaderboard/latest`, {}, ctx.cfg.stageTimeoutMs, ctx.fetch);
+      if (!lb.ok || !Array.isArray(lb.data) || !lb.data.length) return { ok: false, error: lb.error || 'unexpected leaderboard payload' };
+      const top = lb.data.slice(0, 5).map((m) => ({ uid: m.neuron_uid, rewards: m.rewards }));
+      const scoredAt = lb.data[0].updated_at;
+      const staleH = scoredAt ? (Date.now() - Date.parse(scoredAt)) / 3.6e6 : null;
+      const asset = VOLATILE[invoice.invoice_currency] ? invoice.invoice_currency.replace(/^W/, '') : null;
+      let vol = VOL_PRIOR[invoice.invoice_currency] ?? null; let volSource = vol ? 'prior' : 'n/a'; let forecast = null;
+      if (asset && SYNTH_ASSETS.includes(asset) && ctx.cfg.synth.key) {
+        const f = await loggedFetch(ctx.log, meta(ctx, 'C', 'forecast percentiles'), `${ctx.cfg.synth.url}${ctx.cfg.synth.forecastPath}?asset=${asset}&horizon=${horizonH}h`,
+          { headers: { authorization: `Apikey ${ctx.cfg.synth.key}` } }, ctx.cfg.stageTimeoutMs, ctx.fetch);
+        const pct = f.ok ? (f.data?.forecast_future?.percentiles || f.data?.percentiles) : null;
+        const last = Array.isArray(pct) ? pct[pct.length - 1] : null;
+        const iv = last ? impliedVolFromPercentiles(last['0.05'], last['0.95'], horizonH) : null;
+        if (iv) { vol = iv; volSource = 'SN50 forecast percentiles'; forecast = { p05: last['0.05'], p50: last['0.5'], p95: last['0.95'] }; }
+      }
+      // Keyless SN50 data: realized volatility from the price path SN50 validators scored. For a volatile invoice leg
+      // it replaces the prior; for a stablecoin invoice the ETH path gives the market regime at settlement time.
+      const regimeAsset = asset && SYNTH_ASSETS.includes(asset) ? asset : 'ETH';
+      const realized = await realizedVolatility(ctx, regimeAsset).catch(() => null);
+      if (realized && asset === regimeAsset && !forecast) { vol = realized.vol; volSource = `SN50 realized path (${asset}, 24h from ${realized.startTime})`; }
+      const r = await evaluate(vol, realized && asset === regimeAsset ? realized.lastPrice : null);
+      // SN50 trust weighting: stale network scoring inflates uncertainty on volatile legs.
+      if (r.move && staleH > 48) r.risk = Math.min(1, r.risk * 1.15);
+      const regime = realized ? (realized.vol >= 1.0 ? 'high' : realized.vol >= 0.6 ? 'elevated' : 'normal') : null;
+      if (!asset && regime === 'high') { r.risk = Math.min(1, r.risk + 0.1); r.signals.push('high crypto volatility regime: stablecoin pegs historically stress in such windows'); }
+      const needsForecast = !!asset && !(realized && asset === regimeAsset);
+      return {
+        ok: true,
+        partial: needsForecast && !forecast,
+        partialReason: 'SN50 leaderboard live; no SN50 path for this asset, volatility prior used',
+        risk: r.risk, hardBlock: r.hardBlock, review: r.review,
+        signals: [
+          `SN50 top-rewarded forecasters: ${top.map((t) => 'uid ' + t.uid).join(', ')} (scored ${scoredAt}${staleH > 48 ? `, ${Math.round(staleH / 24)}d old` : ''})`,
+          ...(realized ? [`SN50 realized ${realized.asset} path: ${(realized.vol * 100).toFixed(0)}% annualised vol over 24h from ${realized.startTime} (${realized.ageHours}h ago) → ${regime} regime`] : ['SN50 realized path unavailable']),
+          `volatility source: ${volSource}`, ...r.signals],
+        output: output(r, { volSource, forecast, regime, sn50: { topForecasters: top, scoredAt, staleHours: staleH == null ? null : Math.round(staleH), realized } }),
+      };
+    },
+    fallback: async (partial) => {
+      if (partial) return { output: {}, signals: [] }; // live result already carries the prior-based numbers
+      const r = await evaluate(VOL_PRIOR[invoice.invoice_currency] ?? null);
+      return { risk: r.risk, hardBlock: r.hardBlock, review: r.review, signals: ['volatility source: prior (fallback)', ...r.signals], output: output(r, { volSource: 'prior (fallback)', forecast: null, sn50: null }) };
+    },
+  });
+}
