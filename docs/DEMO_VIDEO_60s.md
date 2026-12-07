@@ -1,6 +1,6 @@
 # 60초 데모 영상 촬영 순서
 
-> 완성본: [demo-video.mp4](demo-video.mp4) (74초, 1280×720). 이 순서대로 자동 녹화·영어 음성 합성한 것이고, 만드는 방법은 [scripts/demo-video/](../scripts/demo-video/README.md)에 있습니다. 직접 다시 찍을 때만 아래 순서를 쓰면 됩니다.
+> 완성본: [demo-video.mp4](demo-video.mp4) (65초, 1920×1080, 60fps). 이 순서의 두 실제 실행(APPROVE, BLOCK)을 녹화해 모션 그래픽 영상으로 편집한 것이고, 만드는 방법은 [video/](../video/README.md)에 있습니다. 직접 다시 찍을 때만 아래 순서를 쓰면 됩니다.
 
 영어 내레이션(심사위원용)과 화면 동작을 시간 순서로 적었습니다. 화면은 로컬 서버(`npm start` → http://localhost:8787)로 찍습니다.
 재생(REPLAY) 화면이 아니라 실제 호출이 보여야 하기 때문입니다.

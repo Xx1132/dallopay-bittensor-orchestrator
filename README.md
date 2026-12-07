@@ -171,7 +171,7 @@ The recorded runs keep each stage's true mode, so a fallback stays labelled as a
 
 ## Submission documents
 
-- [docs/demo-video.mp4](docs/demo-video.mp4): 74-second demo video with narration (how it is made: [scripts/demo-video/](scripts/demo-video/README.md))
+- [docs/demo-video.mp4](docs/demo-video.mp4): 65-second demo film, 1920×1080 at 60 fps, with narration: a real 0.1 USDC DalloPay link approved, an attack invoice blocked, the architecture (how it is made: [video/](video/README.md))
 - [docs/GTM.md](docs/GTM.md): go-to-market summary
 - [docs/DEMO_VIDEO_60s.md](docs/DEMO_VIDEO_60s.md): the 60-second demo video, shot by shot
 - [docs/LIVE_TEST.md](docs/LIVE_TEST.md): the real DalloPay payment-link run
@@ -193,6 +193,7 @@ src/subnets/sn*.js     one file per subnet stage (live call + labelled fallback)
 src/lib/chain.js       Finney registry read over JSON-RPC (xxhash/SCALE, no SDK)
 public/                Web UI
 scripts/               scenario run, replay recording, static build, key setup and key check
-docs/                  GTM summary, demo video script, live test record
+docs/                  GTM summary, demo video script, live test record, demo film
+video/                 demo film: Remotion composition, footage, narration and sound scripts
 test/                  offline tests
 ```

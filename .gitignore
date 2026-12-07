@@ -3,3 +3,7 @@ node_modules/
 *.log
 .cache/
 dist/
+video/node_modules
+video/out/
+video/public/footage/
+video/public/audio/

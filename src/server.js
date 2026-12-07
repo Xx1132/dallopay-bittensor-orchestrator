@@ -12,7 +12,7 @@ import { warmRealized } from './subnets/sn50-realized.js';
 import { CallLog } from './lib/calllog.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const MAX_BODY = 8 * 1024 * 1024;
 const runs = new Map(); // runId → report (bounded)
 const remember = (r) => { runs.set(r.runId, r); if (runs.size > 200) runs.delete(runs.keys().next().value); };

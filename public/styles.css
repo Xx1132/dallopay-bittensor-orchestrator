@@ -72,3 +72,33 @@ pre.code { background: var(--panel-2); border: 1px solid var(--line); border-rad
 
 .decision .link { font-size: 12px; margin: 2px 0 4px; color: var(--muted); }
 .decision .link a { color: inherit; text-decoration: underline; }
+
+/* DalloPay skin: the field texture, glass blocks and colours of dallopay.com (apps/parcelpay/visual-fx/design-tokens.mjs,
+   copied as values so this repo stays dependency-free). Pretendard 1.3.9 variable, SIL OFL 1.1 (public/fonts). */
+@font-face { font-family: Pretendard; src: url(/fonts/pretendard-variable-1.3.9.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root {
+  --bg: #061d3f; --panel: rgba(8,37,72,.66); --panel-2: rgba(214,228,255,.055); --line: rgba(214,228,255,.12); --text: #eaf1fb; --muted: #94a3b8;
+  --teal: #9cc5ff; --green: #34d399; --amber: #fbbf24; --red: #f87171; --blue: #9cc5ff; --action: #2563eb;
+  --edge: inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(1,6,18,.3);
+}
+html { background: #061d3f; }
+body { font-family: Pretendard, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(0deg,#07111f 0,rgba(7,17,31,0) 22%),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22200%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200%200%200%20.34%20-.13%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E") 0 0/200px 200px,linear-gradient(90deg,transparent calc(30% - .5px),rgba(214,228,255,.06) calc(30% - .5px),rgba(214,228,255,.06) calc(30% + .5px),transparent calc(30% + .5px)),linear-gradient(90deg,transparent calc(70% - .5px),rgba(214,228,255,.06) calc(70% - .5px),rgba(214,228,255,.06) calc(70% + .5px),transparent calc(70% + .5px)),linear-gradient(180deg,transparent 95.5px,rgba(214,228,255,.06) 95.5px,rgba(214,228,255,.06) 96.5px,transparent 96.5px),linear-gradient(0deg,transparent 63.5px,rgba(214,228,255,.06) 63.5px,rgba(214,228,255,.06) 64.5px,transparent 64.5px), radial-gradient(ellipse 34% 96% at 106% 56%,#01001e 0,rgba(1,0,30,.82) 42%,rgba(1,0,30,0) 100%),radial-gradient(ellipse 18% 42% at 68% 40%,rgba(44,82,134,.6) 0,rgba(44,82,134,0) 100%),radial-gradient(ellipse 30% 30% at 56% 4%,rgba(40,78,128,.6) 0,rgba(40,78,128,0) 100%),radial-gradient(ellipse 34% 42% at 20% 104%,rgba(98,130,168,.55) 0,rgba(98,130,168,0) 100%),radial-gradient(ellipse 44% 62% at 26% 44%,rgba(38,70,112,.92) 0,rgba(38,70,112,0) 100%),linear-gradient(96deg,#072645 0,#0b2d56 26%,#0a2950 46%,#061c42 62%,#02102d 78%,#01001e 100%); background-attachment: fixed; min-height: 100vh; }
+.top { border-bottom-color: transparent; }
+.logo { background: url(/dallopay-mark.svg) center/contain no-repeat; color: transparent; border-radius: 10px; }
+.panel { backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%); box-shadow: var(--edge), 0 10px 22px -14px rgba(1,6,18,.72); border-radius: 20px; }
+.pill { background: rgba(214,228,255,.08); }
+.pill.live { border-color: rgba(52,211,153,.35); } .pill.partial { border-color: rgba(156,197,255,.32); } .pill.fallback { border-color: rgba(251,191,36,.35); }
+textarea, select, input[type=file] { background: rgba(2,12,30,.45); }
+.chip { background: rgba(214,228,255,.07); } .chip:hover { border-color: var(--teal); }
+button.primary { background: var(--action); color: #fff; border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 20px -10px rgba(37,99,235,.8); }
+.stage { background: rgba(214,228,255,.045); border-radius: 14px; }
+.stage.running, .stage.running::after { border-color: var(--teal); }
+.reg { background: rgba(214,228,255,.045); border-radius: 12px; }
+.decision { border-radius: 14px; }
+.decision.APPROVE { background: rgba(52,211,153,.1); border-color: rgba(52,211,153,.35); }
+.decision.REVIEW { background: rgba(251,191,36,.1); border-color: rgba(251,191,36,.35); }
+.decision.BLOCK { background: rgba(248,113,113,.11); border-color: rgba(248,113,113,.4); }
+.mode.live { background: rgba(52,211,153,.14); } .mode.partial-live { background: rgba(156,197,255,.14); }
+.mode.fallback { background: rgba(251,191,36,.14); } .mode.not-applicable, .mode.pending { background: rgba(214,228,255,.08); }
+.bar { background: rgba(214,228,255,.1); }
+* { font-variant-ligatures: none; } /* Pretendard draws 0x as 0×; dallopay.com turns ligatures off the same way */
