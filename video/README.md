@@ -29,6 +29,8 @@ Microsoft Edge neural TTS (`en-US-AndrewNeural`). No third-party music or footag
 2. **Narration.** `python scripts/narration.py` (needs `edge-tts`) → `public/audio/n1…n6.mp3` and `narration.json`.
 3. **Sound.** `node scripts/audio.mjs` → ambient bed and UI sounds in `public/audio/`.
 4. **Review stills.** `node scripts/stills.mjs <chrome.exe> 6.5 17.5 33 50.5` → `out/stills/`.
-5. **Render.** `node scripts/render.mjs <chrome.exe>` → `out/demo-video.mp4`, then copy it to `docs/demo-video.mp4`.
+5. **Render.** `node scripts/render.mjs <chrome.exe>` → `out/demo-video.mp4` (CRF 20, about 290 MB: the moving grain is expensive).
+6. **Publish size.** `ffmpeg -i out/demo-video.mp4 -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart docs/demo-video.mp4`
+   (about 20 MB; the grain softens, text stays sharp).
 
 Footage, audio and renders are not committed (`.gitignore`); only the scripts and the composition are.
