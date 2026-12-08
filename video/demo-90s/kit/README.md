@@ -10,7 +10,10 @@ The film in `docs/` is built from a real recording of the live app, not from moc
 3. **Sound** (`kit/audio.mjs`). A short soundtrack and UI ticks synthesised in code (no third-party audio).
 4. **Plan** (`plan.mjs` → `kit/plan-lib.mjs`). A timeline: which recorded seconds play in each film second (waits are
    fast-forwarded and shown with a speed badge), camera zooms, highlight boxes, captions, title cards and the terminal scene.
-5. **Film** (`kit/film`, Remotion 4) renders 1920×1080 at 60 fps. `kit/render.mjs` renders it in 10-second segments in child
+5. **Look** (`kit/style.mjs` → `kit/film/src/dp-style.json`). The page field, block material, tile colours and icon glyphs are
+   read from the dallopay.com design tokens, so the film uses the site's own texture and icons. Coin and network marks in
+   `public/marks/` are the official files the site already serves.
+6. **Film** (`kit/film`, Remotion 4) renders 1920×1080 at 60 fps. `kit/render.mjs` renders it in 10-second segments in child
    processes (with retries), renders the audio once, and joins them with ffmpeg (H.264 CRF 17 + AAC 192k).
 
 ```sh

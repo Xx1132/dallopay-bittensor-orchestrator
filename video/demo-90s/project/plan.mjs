@@ -6,7 +6,7 @@ const PUB = process.argv[2];
 const { clip, voice } = load(PUB);
 const m = clip('main');
 const scenes = [], captions = [], sfx = [];
-const cap = (start, end, eyebrow, title, tone) => captions.push({ start, end, eyebrow, title, tone });
+const cap = (start, end, eyebrow, title, tone, icon) => captions.push({ start, end, eyebrow, title, tone, icon });
 const scene = (s) => { scenes.push(s); sfx.push({ file: 'audio/whoosh.wav', start: Math.max(0, s.start - 0.2), volume: 0.28 }); return s; };
 const box = (k) => boxOf(m, k);
 const mk = (prefix) => m.marks.find((x) => x.k.startsWith(prefix));
@@ -16,8 +16,8 @@ const mk = (prefix) => m.marks.find((x) => x.k.startsWith(prefix));
   const S = 0, E = 11.2, map = [[0, 0], [E - S, 8.4]];
   const o = (k) => outOf(map, at(m, k));
   scene({ kind: 'clip', start: S, end: E, clip: 'main', map, camera: [full(m, 0), frame(m, 1.4, [20, 8, 1110, 110], { max: 1.25 }), frame(m, o('metagraph'), [24, 140, 1392, 300], { max: 1.05 }), frame(m, E - S, [24, 140, 1392, 300], { max: 1.05 })],
-    highlights: [{ t0: 1.6, t1: o('metagraph') - 0.2, box: box('badgeRow'), label: 'Six Bittensor subnets' }, { t0: o('metagraph') + 0.3, t1: E - S - 0.4, box: [24, 150, 1392, 280], label: 'Live Finney metagraph · stake weights' }] });
-  cap(0.4, 11, 'DalloPay × Bittensor', 'Every stablecoin payment, checked before it moves');
+    highlights: [{ t0: 1.6, t1: o('metagraph') - 0.2, box: box('badgeRow'), label: 'Six Bittensor subnets' }, { t0: o('metagraph') + 0.3, t1: E - S - 0.4, box: [24, 150, 1392, 280], label: 'Live stake weights' }] });
+  cap(0.4, 11, 'DalloPay × Bittensor', 'Checked before it moves', undefined, { g: 'shield', c: 'indigo' });
 }
 // 2 · Clean vendor invoice: six subnets in parallel, APPROVE, x402 requirements (11.2–31 s)
 {
@@ -32,9 +32,9 @@ const mk = (prefix) => m.marks.find((x) => x.k.startsWith(prefix));
       { t0: outOf(map, dec.at) + 0.5, t1: o('x402Tab') - 0.5, box: dec.box, label: 'APPROVE · all gates passed', tone: 'ok' },
       { t0: o('settlement') + 0.5, t1: E - S - 0.2, box: box('settlement'), label: 'x402 payment requirements', tone: 'ok' }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('chipClean'), volume: 0.6 }, { file: 'audio/tick.wav', start: S + o('runClean'), volume: 0.6 }, { file: 'audio/approve.wav', start: S + outOf(map, dec.at), volume: 0.5 });
-  cap(S + 0.3, S + o('runClean') + 0.2, 'Scenario 1', 'A clean vendor invoice');
-  cap(S + o('runClean') + 0.2, S + o('x402Tab'), 'Six subnets in parallel', 'SN64 · SN60 · SN50 · SN34 · SN22 · SN6 → APPROVE', 'ok');
-  cap(S + o('x402Tab'), E, 'x402', 'Standard payment requirements, ready to sign', 'ok');
+  cap(S + 0.3, S + o('runClean') + 0.2, 'Scenario 1', 'Clean invoice', undefined, { g: 'doc', c: 'graphite' });
+  cap(S + o('runClean') + 0.2, S + o('x402Tab'), '6 subnets in parallel', 'APPROVE', 'ok', { g: 'checkDisc', c: 'cyan' });
+  cap(S + o('x402Tab'), E, 'x402', 'Ready to pay', 'ok', { g: 'coin', c: 'cyan' });
 }
 // 3 · Fail-closed Adversarial Attack Replay, the lanes in slow motion (31–58 s)
 {
@@ -51,8 +51,8 @@ const mk = (prefix) => m.marks.find((x) => x.k.startsWith(prefix));
       { t0: o('atk2') + 0.5, t1: o('atk3') - 0.1, box: box('atk2'), label: 'Laundering → SN22 Desearch veto', tone: 'bad' },
       { t0: o('atk3') + 0.5, t1: E - S - 2.2, box: box('atk3'), label: 'Manipulated FX → SN50 Synth veto', tone: 'bad' }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('attackClick'), volume: 0.6 }, { file: 'audio/block.wav', start: S + o('firstFreeze'), volume: 0.5 });
-  cap(S + 0.3, S + o('firstFreeze'), 'Fail-closed adversarial replay', '3 malicious invoices × 6 subnets, at once', 'bad');
-  cap(S + o('firstFreeze'), E, 'Settlement frozen · 3 of 3', 'The first veto freezes it · no x402 is issued', 'bad');
+  cap(S + 0.3, S + o('firstFreeze'), 'Attack replay', '3 malicious invoices', 'bad', { g: 'flag', c: 'magenta' });
+  cap(S + o('firstFreeze'), E, 'Fail-closed', '3 / 3 frozen', 'bad', { g: 'lock', c: 'magenta' });
 }
 // 4 · Malicious memo payload: hidden approve() calldata, BLOCK (58–72 s)
 {
@@ -65,7 +65,7 @@ const mk = (prefix) => m.marks.find((x) => x.k.startsWith(prefix));
       { t0: outOf(map, dec.at) + 0.4, t1: o('stageB') + 1.8, box: dec.box, label: 'BLOCK', tone: 'bad' },
       { t0: o('stageB') + 2.2, t1: E - S - 0.2, box: box('stageB'), label: 'SN60 Bitsec · risk 1.00', tone: 'bad' }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('chipMemo'), volume: 0.6 }, { file: 'audio/tick.wav', start: S + o('runMemo'), volume: 0.6 }, { file: 'audio/block.wav', start: S + outOf(map, dec.at), volume: 0.5 });
-  cap(S + 0.3, E, 'Scenario 2 · malicious memo', 'Hidden ERC-20 approve() → SN60 Bitsec veto → BLOCK', 'bad');
+  cap(S + 0.3, E, 'Scenario 2', 'Hidden approve() → BLOCK', 'bad', { g: 'code', c: 'magenta' });
 }
 // 5 · Audit report and the on-chain subnet registry (72–83 s)
 {
@@ -74,11 +74,11 @@ const mk = (prefix) => m.marks.find((x) => x.k.startsWith(prefix));
   scene({ kind: 'clip', start: S, end: E, clip: 'main', map, camera: [frame(m, 0, [24, 0, 1392, 760], { max: 1 }), frame(m, o('report') - 0.3, [24, 190, 1392, 560], { max: 1.05 }), frame(m, o('report') + 0.8, [470, 540, 940, 200], { max: 1.55 }), frame(m, E - S, [470, 540, 940, 200], { max: 1.55 })],
     highlights: [{ t0: 0.6, t1: o('report') - 0.2, box: [41, 200, 386, 482], label: 'Six subnets verified on Finney', tone: 'ok' },
       { t0: o('report') + 1.0, t1: E - S - 0.2, box: box('report'), label: 'report sha256', tone: 'ok' }] });
-  cap(S + 0.3, E, 'Audit report', 'Every decision hashed (SHA-256), recomputable by anyone', 'ok');
+  cap(S + 0.3, E, 'Audit report', 'SHA-256, anyone can check', 'ok', { g: 'docLock', c: 'cyan' });
 }
 // 6 · Outro (83–90 s)
-scene({ kind: 'card', start: 83.0, end: 90.0, eyebrow: 'Bittensor · x402', title: 'Safe stablecoin settlement, gated by six subnets.', subtitle: 'Parallel subnet checks · stake-weighted consensus · fail-closed freeze · hashed audit reports',
-  points: ['SN64 Chutes', 'SN60 Bitsec', 'SN50 Synth', 'SN34 BitMind', 'SN22 Desearch', 'SN6 Numinous'], footer: 'github.com/Xx1132/dallopay-bittensor-orchestrator' });
+scene({ kind: 'card', start: 83.0, end: 90.0, eyebrow: 'Bittensor · x402', title: 'Six subnets. One safe settlement.', 
+  points: [{ t: 'SN64 Chutes', g: 'doc' }, { t: 'SN60 Bitsec', g: 'lock' }, { t: 'SN50 Synth', g: 'swap' }, { t: 'SN34 BitMind', g: 'window' }, { t: 'SN22 Desearch', g: 'person' }, { t: 'SN6 Numinous', g: 'shield' }], footer: 'github.com/Xx1132/dallopay-bittensor-orchestrator' });
 
 const cues = [['n1', 0.3], ['n2', 11.6], ['n3', 31.6], ['n4', 58.6], ['n5', 73.0]];
 const subs = cues.flatMap(([id, t]) => subtitles(voice(id), t));

@@ -3,18 +3,23 @@
 // specific to one product: scenes are footage with a camera, highlights and captions, title cards, or a terminal.
 import React from 'react';
 import {AbsoluteFill, Audio, Img, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig, Easing} from 'remotion';
+// DalloPay's own field, block material, button texture, tile colours and glyphs, read from the site source by kit/style.mjs.
+import DP from './dp-style.json';
 
 export type Key = {t: number; cx: number; cy: number; z: number};
 export type Hi = {t0: number; t1: number; box: [number, number, number, number]; label?: string; tone?: 'ok' | 'bad' | 'link'};
 export type ClipScene = {kind: 'clip'; start: number; end: number; clip: string; map: [number, number][]; camera: Key[]; highlights?: Hi[]; fade?: number};
-export type CardScene = {kind: 'card'; start: number; end: number; eyebrow?: string; title: string; subtitle?: string; points?: string[]; footer?: string};
+// An icon is a settings-tile glyph ('shield') on a tile colour, or 'mark:usdc.svg' for an official coin/network mark.
+export type Icon = {g?: string; m?: string; c?: keyof typeof DP.tiles};
+export type Point = string | ({t: string} & Icon);
+export type CardScene = {kind: 'card'; start: number; end: number; eyebrow?: string; title: string; subtitle?: string; points?: Point[]; footer?: string};
 export type TermScene = {kind: 'terminal'; start: number; end: number; title: string; command: string; lines: {at: number; text: string}[]; summary?: string};
 export type Scene = ClipScene | CardScene | TermScene;
 export type Clip = {viewport: {width: number; height: number}; frames: [number, string][]};
 export type Timeline = {
   fps: number; duration: number; layout: 'desktop' | 'phone'; brand: string; accent: string;
   clips: Record<string, Clip>; scenes: Scene[];
-  captions: {start: number; end: number; eyebrow: string; title: string; tone?: 'ok' | 'bad' | 'link'}[];
+  captions: {start: number; end: number; eyebrow: string; title: string; tone?: 'ok' | 'bad' | 'link'; icon?: Icon}[];
   subs: {start: number; end: number; text: string}[];
   voice: {file: string; start: number}[];
   sfx: {file: string; start: number; volume: number}[];
@@ -24,12 +29,27 @@ export type Timeline = {
 
 const C = {
   haze: 'radial-gradient(ellipse 34% 96% at 106% 56%,#01001e 0,rgba(1,0,30,.82) 42%,rgba(1,0,30,0) 100%),radial-gradient(ellipse 18% 42% at 68% 40%,rgba(44,82,134,.6) 0,rgba(44,82,134,0) 100%),radial-gradient(ellipse 30% 30% at 56% 4%,rgba(40,78,128,.6) 0,rgba(40,78,128,0) 100%),radial-gradient(ellipse 34% 42% at 20% 104%,rgba(98,130,168,.55) 0,rgba(98,130,168,0) 100%),radial-gradient(ellipse 44% 62% at 26% 44%,rgba(38,70,112,.92) 0,rgba(38,70,112,0) 100%),linear-gradient(96deg,#072645 0,#0b2d56 26%,#0a2950 46%,#061c42 62%,#02102d 78%,#01001e 100%)',
-  glass: 'linear-gradient(180deg,rgba(14,34,66,.86),rgba(6,18,40,.9))',
-  line: 'rgba(214,228,255,.16)', text: '#eef3ff', muted: '#9fb3d1', link: '#9cc5ff', ok: '#34d399', bad: '#f87171', warn: '#fbbf24',
+  glass: DP.block,
+  line: DP.line, ivory: '#f4f1e8', ink: '#0b1830', text: '#eef3ff', muted: '#9fb3d1', link: '#9cc5ff', ok: '#34d399', bad: '#f87171', warn: '#fbbf24',
 };
 const FONT = "'Pretendard', 'Segoe UI', system-ui, sans-serif";
 const MONO = "'Cascadia Mono', 'Consolas', ui-monospace, monospace";
 const tone = (t?: string) => (t === 'ok' ? C.ok : t === 'bad' ? C.bad : C.link);
+const surface = (r: number): React.CSSProperties => ({background: DP.block, border: `1px solid ${DP.line}`, borderRadius: r, boxShadow: `${DP.edge}, ${DP.drop}`});
+const toneTile = (t?: string): keyof typeof DP.tiles => (t === 'bad' ? 'magenta' : t === 'ok' ? 'cyan' : 'indigo');
+
+// A settings-style tile: one colour, a white glyph; or an official mark on an ivory disc.
+const Tile: React.FC<{icon: Icon; size: number; fallback?: keyof typeof DP.tiles}> = ({icon, size, fallback = 'indigo'}) => {
+  if (icon.m) return (
+    <div style={{width: size, height: size, borderRadius: size / 2, background: C.ivory, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxShadow: DP.edge}}>
+      <Img src={staticFile(`marks/${icon.m}`)} style={{width: size * 0.74, height: size * 0.74, objectFit: 'contain'}} />
+    </div>);
+  const glyph = (DP.glyphs as Record<string, string>)[icon.g ?? 'checkDisc'] ?? '';
+  return (
+    <div style={{width: size, height: size, borderRadius: size * 0.23, background: DP.tiles[icon.c ?? fallback], display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxShadow: DP.edge, color: '#fff'}}>
+      <div style={{width: size * 0.63, height: size * 0.63, display: 'flex'}} dangerouslySetInnerHTML={{__html: glyph.replace('<svg ', '<svg width="100%" height="100%" ')}} />
+    </div>);
+};
 
 const smooth = (k: number) => k * k * (3 - 2 * k);
 function lerpMap(map: [number, number][], t: number) {
@@ -60,9 +80,7 @@ function frameAt(frames: [number, string][], s: number) {
 }
 
 const Background: React.FC = () => (
-  <AbsoluteFill style={{background: C.haze}}>
-    <AbsoluteFill style={{background: 'linear-gradient(0deg,#07111f 0,rgba(7,17,31,0) 22%)'}} />
-  </AbsoluteFill>
+  <AbsoluteFill style={{background: DP.field}} />
 );
 
 // The footage, with the camera (centre in clip CSS px, zoom relative to fitting the box) and highlights.
@@ -94,7 +112,7 @@ const Footage: React.FC<{tl: Timeline; s: ClipScene; t: number; box: {x: number;
         return (
           <div key={i} style={{position: 'absolute', left: tx + (x - pad) * scale, top: ty + (y - pad) * scale, width: (w + pad * 2) * scale, height: (hh + pad * 2) * scale, borderRadius: 16,
             border: `3px solid ${col}`, boxShadow: `0 0 0 9999px rgba(2,8,22,${0.42 * o}), 0 0 28px ${col}88, inset 0 0 18px ${col}33`, opacity: o, transform: `scale(${grow})`}}>
-            {h.label ? <div style={{position: 'absolute', left: -3, ...((box.w > 1000 ? box.y + ty + (y - pad) * scale < 250 : ty + (y - pad) * scale < 64) ? {bottom: -46} : {top: -46}), padding: '7px 14px', borderRadius: 999, background: col, color: '#06142c', font: `700 20px ${FONT}`, whiteSpace: 'nowrap'}}>{h.label}</div> : null}
+            {h.label ? <div style={{position: 'absolute', left: Math.max(-3, 20 - (tx + (x - pad) * scale)), ...((box.w > 1000 ? box.y + ty + (y - pad) * scale < 250 : ty + (y - pad) * scale < 64) ? {bottom: -46} : {top: -46}), padding: '7px 16px', borderRadius: 999, background: h.tone ? col : C.ivory, color: h.tone ? '#06142c' : C.ink, font: `700 20px ${FONT}`, whiteSpace: 'nowrap', boxShadow: DP.edge}}>{h.label}</div> : null}
           </div>
         );
       })}
@@ -104,7 +122,7 @@ const Footage: React.FC<{tl: Timeline; s: ClipScene; t: number; box: {x: number;
 
 const SpeedBadge: React.FC<{rate: number; x: number; y: number}> = ({rate, x, y}) =>
   rate > 1.3 ? (
-    <div style={{position: 'absolute', left: x, top: y, padding: '8px 16px', borderRadius: 999, background: 'rgba(4,14,34,.82)', border: `1px solid ${C.line}`, color: C.text, font: `650 22px ${FONT}`, display: 'flex', gap: 8, alignItems: 'center'}}>
+    <div style={{position: 'absolute', left: x, top: y, padding: '8px 16px', ...surface(999), color: C.text, font: `650 22px ${FONT}`, display: 'flex', gap: 8, alignItems: 'center'}}>
       <span style={{color: C.warn}}>▶▶</span> {rate >= 9.5 ? Math.round(rate) : rate.toFixed(1).replace(/\.0$/, '')}× real time
     </div>
   ) : null;
@@ -113,19 +131,21 @@ const Card: React.FC<{s: CardScene; t: number; brand: string}> = ({s, t, brand})
   const a = interpolate(t, [0, 0.6], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
   return (
     <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: FONT, color: C.text}}>
-      <div style={{width: 1320, padding: '64px 72px', borderRadius: 32, background: C.glass, border: `1px solid ${C.line}`, boxShadow: '0 40px 90px -40px rgba(0,0,0,.8)', opacity: a, transform: `translateY(${(1 - a) * 26}px)`}}>
+      <div style={{width: 1320, padding: '60px 72px', ...surface(32), opacity: a, transform: `translateY(${(1 - a) * 26}px)`}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 18, marginBottom: 30}}>
           <Img src={staticFile('brand/dallopay-icon.svg')} style={{width: 60, height: 60, borderRadius: 14}} />
           <div style={{font: `700 30px ${FONT}`, letterSpacing: '-.02em'}}>{brand}</div>
-          {s.eyebrow ? <div style={{marginLeft: 'auto', padding: '8px 18px', borderRadius: 999, border: `1px solid ${C.line}`, color: C.link, font: `600 22px ${FONT}`}}>{s.eyebrow}</div> : null}
+          {s.eyebrow ? <div style={{marginLeft: 'auto', padding: '9px 20px', borderRadius: 999, background: C.ivory, color: C.ink, font: `700 22px ${FONT}`}}>{s.eyebrow}</div> : null}
         </div>
         <div style={{font: `760 76px/1.05 ${FONT}`, letterSpacing: '-.035em'}}>{s.title}</div>
         {s.subtitle ? <div style={{marginTop: 22, font: `500 34px/1.35 ${FONT}`, color: C.muted}}>{s.subtitle}</div> : null}
         {s.points ? (
-          <div style={{marginTop: 34, display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, s.points.length)}, 1fr)`, gap: 16}}>
+          <div style={{marginTop: 34, display: 'grid', gridTemplateColumns: `repeat(${s.points.length > 4 ? 3 : s.points.length}, 1fr)`, gap: 16}}>
             {s.points.map((p, i) => {
               const b = interpolate(t, [0.5 + i * 0.18, 0.9 + i * 0.18], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-              return <div key={i} style={{padding: '20px 22px', borderRadius: 18, background: 'rgba(214,228,255,.07)', border: `1px solid ${C.line}`, font: `600 26px/1.3 ${FONT}`, opacity: b, transform: `translateY(${(1 - b) * 14}px)`}}>{p}</div>;
+              const pt = typeof p === 'string' ? {t: p} : p;
+              return <div key={i} style={{padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 16, ...surface(18), font: `650 27px/1.25 ${FONT}`, opacity: b, transform: `translateY(${(1 - b) * 14}px)`}}>
+                {pt.g || pt.m ? <Tile icon={pt} size={46} fallback={(['indigo', 'violet', 'cyan', 'magenta'] as const)[i % 4]} /> : null}<span>{pt.t}</span></div>;
             })}
           </div>
         ) : null}
@@ -145,7 +165,7 @@ const Terminal: React.FC<{s: TermScene; t: number}> = ({s, t}) => {
   const sum = interpolate(t, [doneAt + 0.2, doneAt + 0.7], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: FONT}}>
-      <div style={{width: 1560, height: 860, borderRadius: 22, background: 'rgba(3,9,22,.94)', border: `1px solid ${C.line}`, boxShadow: '0 40px 100px -40px #000', overflow: 'hidden', opacity: a, transform: `scale(${0.97 + 0.03 * a})`}}>
+      <div style={{width: 1560, height: 860, ...surface(24), background: `linear-gradient(rgba(2,8,20,.62),rgba(2,8,20,.62)),${DP.block}`, overflow: 'hidden', opacity: a, transform: `scale(${0.97 + 0.03 * a})`}}>
         <div style={{height: 58, display: 'flex', alignItems: 'center', gap: 10, padding: '0 22px', background: 'rgba(214,228,255,.06)', borderBottom: `1px solid ${C.line}`}}>
           {['#ff5f57', '#febc2e', '#28c840'].map((c) => <div key={c} style={{width: 15, height: 15, borderRadius: 8, background: c}} />)}
           <div style={{marginLeft: 18, color: C.muted, font: `600 22px ${FONT}`}}>{s.title}</div>
@@ -160,7 +180,7 @@ const Terminal: React.FC<{s: TermScene; t: number}> = ({s, t}) => {
           })}
         </div>
       </div>
-      {s.summary ? <div style={{position: 'absolute', bottom: 150, padding: '14px 30px', borderRadius: 999, background: C.ok, color: '#04271a', font: `760 32px ${FONT}`, opacity: sum, transform: `scale(${0.9 + 0.1 * sum})`}}>{s.summary}</div> : null}
+      {s.summary ? <div style={{position: 'absolute', bottom: 150, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 30px 12px 14px', borderRadius: 999, background: C.ivory, color: C.ink, font: `760 32px ${FONT}`, boxShadow: DP.edge, opacity: sum, transform: `scale(${0.9 + 0.1 * sum})`}}><Tile icon={{g: 'checkDisc', c: 'cyan'}} size={46} />{s.summary}</div> : null}
     </AbsoluteFill>
   );
 };
@@ -194,6 +214,8 @@ export const Walk: React.FC<{tl: Timeline}> = ({tl}) => {
   const sub = tl.subs.find((c) => T >= c.start && T < c.end);
   const capA = cap ? Math.min(interpolate(T, [cap.start, cap.start + 0.4], [0, 1], {extrapolateRight: 'clamp'}), interpolate(T, [cap.end - 0.3, cap.end], [1, 0], {extrapolateLeft: 'clamp'})) : 0;
   const rate = scene.kind === 'clip' ? rateAt(scene.map, t) : 1;
+  // In the phone layout the subtitles sit beside the phone; over a card or the terminal they go to the centre.
+  const side = phone && scene.kind === 'clip';
   return (
     <AbsoluteFill style={{fontFamily: FONT}}>
       <Background />
@@ -203,19 +225,25 @@ export const Walk: React.FC<{tl: Timeline}> = ({tl}) => {
       {cap ? (
         phone ? (
           <div style={{position: 'absolute', left: 860, top: 300, width: 900, opacity: capA, transform: `translateX(${(1 - capA) * 30}px)`}}>
-            <div style={{display: 'inline-block', padding: '10px 22px', borderRadius: 999, border: `1px solid ${tone(cap.tone)}`, color: tone(cap.tone), font: `700 28px ${FONT}`, letterSpacing: '.02em'}}>{cap.eyebrow}</div>
-            <div style={{marginTop: 26, color: C.text, font: `760 76px/1.08 ${FONT}`, letterSpacing: '-.035em'}}>{cap.title}</div>
+            <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
+              <Tile icon={cap.icon ?? {g: 'checkDisc'}} size={64} fallback={toneTile(cap.tone)} />
+              <div style={{color: tone(cap.tone), font: `700 30px ${FONT}`, letterSpacing: '.01em'}}>{cap.eyebrow}</div>
+            </div>
+            <div style={{marginTop: 28, color: C.text, font: `760 80px/1.06 ${FONT}`, letterSpacing: '-.035em'}}>{cap.title}</div>
           </div>
         ) : (
-          <div style={{position: 'absolute', left: 56, top: 48, maxWidth: 980, padding: '18px 28px 20px', borderRadius: 22, background: C.glass, border: `1px solid ${C.line}`, boxShadow: '0 20px 50px -20px rgba(0,0,0,.8)', opacity: capA, transform: `translateY(${(1 - capA) * -14}px)`}}>
-            <div style={{color: tone(cap.tone), font: `700 22px ${FONT}`, letterSpacing: '.06em', textTransform: 'uppercase'}}>{cap.eyebrow}</div>
-            <div style={{marginTop: 6, color: C.text, font: `740 40px/1.15 ${FONT}`, letterSpacing: '-.02em'}}>{cap.title}</div>
+          <div style={{position: 'absolute', left: 56, top: 48, maxWidth: 980, display: 'flex', alignItems: 'center', gap: 20, padding: '16px 30px 16px 18px', ...surface(24), opacity: capA, transform: `translateY(${(1 - capA) * -14}px)`}}>
+            <Tile icon={cap.icon ?? {g: 'checkDisc'}} size={62} fallback={toneTile(cap.tone)} />
+            <div>
+              <div style={{color: tone(cap.tone), font: `700 21px ${FONT}`, letterSpacing: '.05em', textTransform: 'uppercase'}}>{cap.eyebrow}</div>
+              <div style={{marginTop: 4, color: C.text, font: `740 40px/1.15 ${FONT}`, letterSpacing: '-.02em'}}>{cap.title}</div>
+            </div>
           </div>
         )
       ) : null}
       {sub ? (
-        <div style={{position: 'absolute', left: phone ? 860 : 0, right: phone ? 100 : 0, bottom: phone ? 150 : 46, display: 'flex', justifyContent: phone ? 'flex-start' : 'center'}}>
-          <div style={{maxWidth: phone ? 900 : 1500, padding: '12px 26px', borderRadius: 14, background: 'rgba(2,8,22,.78)', color: '#f3f6ff', font: `560 ${phone ? 32 : 34}px/1.35 ${FONT}`, textAlign: phone ? 'left' : 'center'}}>{sub.text}</div>
+        <div style={{position: 'absolute', left: side ? 860 : 0, right: side ? 100 : 0, bottom: side ? 150 : 46, display: 'flex', justifyContent: side ? 'flex-start' : 'center'}}>
+          <div style={{maxWidth: side ? 900 : 1500, padding: '12px 26px', ...surface(16), background: `linear-gradient(rgba(2,8,20,.55),rgba(2,8,20,.55)),${DP.block}`, color: '#f3f6ff', font: `560 ${phone ? 30 : 32}px/1.35 ${FONT}`, textAlign: side ? 'left' : 'center'}}>{sub.text}</div>
         </div>
       ) : null}
       {tl.voice.map((v, i) => <Sequence key={`v${i}`} from={Math.round(v.start * fps)}><Audio src={staticFile(v.file)} volume={1} /></Sequence>)}
