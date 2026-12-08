@@ -1,11 +1,11 @@
 # 60초 데모 영상 촬영 순서
 
-> 완성본: [demo-video.mp4](demo-video.mp4) (65초, 1920×1080, 60fps). 이 순서의 두 실제 실행(APPROVE, BLOCK)을 녹화해 모션 그래픽 영상으로 편집한 것이고, 만드는 방법은 [video/](../video/README.md)에 있습니다. 직접 다시 찍을 때만 아래 순서를 쓰면 됩니다.
+> 완성본: [demo-video.mp4](demo-video.mp4) (79초, 1920×1080, 60fps, 영어 내레이션과 자막). 흐름: Finney metagraph 스테이크 가중치 → 여섯 서브넷의 스테이크 가중 합의로 정산 승인 → Fail-Closed Adversarial Replay(세 공격, 첫 거부에 정산 동결) → 보고서 해시와 Base Sepolia memo, verify.mjs 확인. 만드는 방법은 [video/](../video/README.md)에 있습니다. 아래 순서는 손으로 다시 찍을 때의 예전 대본입니다.
 
 영어 내레이션(심사위원용)과 화면 동작을 시간 순서로 적었습니다. 화면은 로컬 서버(`npm start` → http://localhost:8787)로 찍습니다.
 재생(REPLAY) 화면이 아니라 실제 호출이 보여야 하기 때문입니다.
 
-> 2026-12-08 점검: 완성본은 65.0초, 1920×1080, 60fps, H.264 + AAC(48 kHz), 19.5 MB이고 처음부터 끝까지 디코딩 오류가 없습니다. 이 영상은 'Adversarial Attack Replay' 버튼(세 공격 동시 실행, SN60·SN22·SN50 거부, 정산 동결 타임라인)이 생기기 전에 만들었으므로 그 장면은 들어 있지 않습니다. 다시 찍을 때는 0:22–0:40(위조 영수증·Microsoft BEC) 대신 배포 주소에서 리플레이 버튼을 누르는 장면을 쓰면 됩니다. 내레이션 예: "Three attacks hit all six subnets at once. The first subnet that refuses freezes the settlement, and the audit log goes on-chain."
+> 2026-12-08 다시 만듦: Bittensor-native core(실시간 metagraph 스테이크 가중 합의, Ed25519 dendrite synapse 서명, 스테이크가 붙은 동결 타임라인)를 넣은 뒤의 실제 실행 두 개와 실제 metagraph·verify 출력으로 새로 만들었습니다. Base Sepolia 두 tx는 운영자가 `/anchor`에서 서명하기 전이라, 영상의 앵커 카드는 tx 해시 대신 "one wallet-signed tx · /anchor"를 보여 줍니다(서명 뒤 `marks.json`의 proofs를 고치고 다시 렌더하면 해시가 나옵니다).
 
 ## 촬영 전 준비 (영상에 넣지 않음)
 

@@ -14,9 +14,31 @@ holds the payment, and it always issues an audit report with the evidence, the c
 curl -sL https://raw.githubusercontent.com/Xx1132/dallopay-bittensor-orchestrator/main/scripts/verify.mjs | node
 ```
 
-It reads the six NetUIDs on Finney, throws the three Adversarial Replay attacks at the live deployment and checks that each one is
-frozen by a subnet veto, recomputes every report hash locally from the report the server returned, checks that a clean invoice gets
+It reads the six NetUIDs on Finney, reads the live metagraph stake weights and re-reads `SubnetTAO` from Finney itself to compare, throws the three Adversarial Replay attacks at the live deployment and checks that each one is
+frozen by a subnet veto, recomputes every report hash locally from the report the server returned, checks the stake-weighted consensus and verifies every Ed25519 dendrite signature, checks that a clean invoice gets
 x402 requirements, verifies the two Base Sepolia transactions below, and calls `dallopay.com/api/v1` directly. It exits 1 on any failure.
+
+## Bittensor-native core
+
+**Live Finney metagraph, stake-weighted consensus.** Every run reads SubtensorModule storage for the six subnets at the finalized head in
+one `state_queryStorageAt` call (no SDK, no key, [`src/lib/metagraph.js`](src/lib/metagraph.js)): `SubnetTAO`, `ValidatorPermit`,
+`StakeWeight`, `ValidatorTrust`, `Incentive`, `Active`, `LastUpdate`, `Tempo`. Validators that are inactive, hold no stake or have not set
+weights for three tempos are dropped. A subnet's vote weight is the TAO staked in it × its stake-weighted validator trust, normalised over
+the six (on 2026-12-08: SN64 74.2 %, SN34 13.5 %, SN50 4.9 %, SN22 2.8 %, SN6 2.7 %, SN60 2.0 %). `GET /api/metagraph` returns it.
+
+Each stage casts a vote (VETO / REVIEW / APPROVE / ABSTAIN when it has nothing to judge), weighted by stake and by its evidence (live 1,
+partial-live 0.8, fallback 0.5). Approval needs **⅔ of the stake-weighted, non-abstaining vote** ([`src/consensus.js`](src/consensus.js)).
+**Any veto freezes the settlement, whatever its stake**: stake decides how much an approval counts, never whether a proven attack can be
+outvoted. With no metagraph the run is held for review. The report carries `metagraph` and `consensus` inside its hash.
+
+**Axon / dendrite layer.** Every subnet request is wrapped in a Bittensor-style synapse ([`src/lib/dendrite.js`](src/lib/dendrite.js)):
+`computed_body_hash` = SHA3-256 over method, endpoint and body; the dendrite signs `{nonce}.{hotkey}.{axon}.{uuid}.{body_hash}` with Ed25519 and
+carries its SS58 hotkey and public key; the axon side records `status_code` (408 on timeout), `process_time` and the response hash. The
+synapse goes into the call log (inside the report hash), not to the third-party API, so anyone can re-verify it: `verify.mjs` does.
+Answers that time out, fail or are stale are dropped, and with three or more answers, outliers (> 5 % from the median and robust z > 3.5)
+are dropped too: SN50's FX reference price is the filtered median of CoinGecko, Coinbase and SN50's realized path.
+Without `DENDRITE_SEED` (a 32-byte hex secret, optional) each Worker isolate signs with its own fresh key; every synapse carries the key it
+was signed with. `GET /api/dendrite` shows the current hotkey.
 
 ## Fail-Closed Adversarial Replay
 
@@ -31,7 +53,7 @@ except for one attack, and a different subnet catches each:
 
 The first refusal freezes that settlement on the spot: the stream emits a `freeze` event (stage, subnet, reason, server ms) before the run
 ends, no x402 requirements or ticket are issued, and `GET /api/pay/:runId` answers 403. The other stages still finish so the audit report
-holds all six answers. The dashboard draws each attack as six lanes on a shared clock with a red line at the freeze; lanes that finished
+holds all six answers. The dashboard draws each attack as six lanes on a shared clock, each labelled with its stake weight, with a red line at the freeze (labelled with the vetoing subnet's share of stake); lanes that finished
 after it are hatched (audit only). The report carries `freeze` and a per-stage `timeline`, both inside the report hash.
 
 ## DalloPay live API
@@ -190,13 +212,15 @@ replace or keep the key, run `npm run check-keys`, and the stage turns live on t
 | Method | Path | Answer |
 |---|---|---|
 | `POST` | `/api/settle` | full report JSON. Body: `{ text, evidenceImage?, settlementHorizonHours? }`; `text` may contain a DalloPay link |
-| `POST` | `/api/settle/stream` | the same run as Server-Sent Events: `link:start`, `link:done`, `stage:start`, `call`, `chain`, `stage:done`, `run:done` |
+| `POST` | `/api/settle/stream` | the same run as Server-Sent Events: `link:start`, `link:done`, `metagraph`, `stage:start`, `call`, `chain`, `stage:done`, `freeze`, `consensus`, `run:done` |
 | `GET` | `/api/pay/:runId` | **402** with x402 `accepts` for an approved run; 403 for a blocked or held one |
 | `GET` | `/api/report/:runId[.md]` | the report as JSON or Markdown |
 | `POST` | `/api/ticket/verify` | checks a settlement ticket's HMAC and expiry |
 | `GET` | `/api/subnets` | the live Finney identity check for the six NetUIDs |
 | `GET` | `/api/health`, `/api/scenarios` | which keys are set; the demo scenarios |
 | `GET` | `/api/adversarial` | the three Adversarial Replay attack invoices |
+| `GET` | `/api/metagraph` | live Finney metagraph of the six subnets and their vote weights (`?refresh` skips the 2-minute cache) |
+| `GET` | `/api/dendrite` | the dendrite hotkey and signing scheme |
 | `GET` | `/api/dallopay` | live read of `dallopay.com/api/v1/assets` (open payment rails, latency) |
 | `GET` | `/api/proofs`, `/anchor` | the frozen Base Sepolia proof records; the wallet page that sends them |
 

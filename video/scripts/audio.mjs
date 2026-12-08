@@ -135,18 +135,18 @@ function writeWav(file, [L, R]) {
 }
 
 // ---- Sounds for the orchestrator film (the helpers above come from DalloPay's promo/scripts/generate-audio.mjs). ----
-const FILM = 66;
+const FILM = 80;
 const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
-// 66 s ambient tech bed: slow chords that follow the story (D for the hook and the approval, B minor under the
-// attack, G for the architecture, D6/9 for the outro), a soft eighth-note pulse, and air. Kept far under the voice.
+// 80 s ambient tech bed: slow chords that follow the story (D for the hook, metagraph and approval, B minor under the
+// attack, G for the anchoring, D6/9 for the outro), a soft eighth-note pulse, and air. Kept far under the voice.
 function bed() {
   const n = FILM * SR, rnd = mulberry32(7);
   const chords = [
     {at: 0, notes: [38, 45, 54, 61, 64]},   // Dmaj9
-    {at: 25.5, notes: [35, 42, 50, 57, 61]}, // Bm9
-    {at: 41.5, notes: [31, 38, 47, 54, 57]}, // Gmaj9
-    {at: 55.5, notes: [38, 45, 52, 54, 59]}, // D6/9
+    {at: 40.5, notes: [35, 42, 50, 57, 61]}, // Bm9 (attack)
+    {at: 59.5, notes: [31, 38, 47, 54, 57]}, // Gmaj9 (anchoring)
+    {at: 70.5, notes: [38, 45, 52, 54, 59]}, // D6/9 (outro)
   ].map((c) => ({...c, voices: c.notes.map((m, i) => ({f: hz(m), g: db([-6, -8, -10, -13, -14][i]), ph: rnd() * TAU, det: 0.0012 + rnd() * 0.0012, pan: (i % 2 ? 1 : -1) * (0.2 + rnd() * 0.35), lfo: 0.05 + rnd() * 0.07, lph: rnd() * TAU}))}));
   const L = new Float32Array(n), R = new Float32Array(n);
   for (let i = 0; i < n; i++) {

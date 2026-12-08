@@ -1,9 +1,9 @@
-// Records the two live clips the film uses, from the running orchestrator (real subnet calls, nothing mocked):
-//   approve: a real DalloPay payment link → APPROVE;  block: the memo-injection invoice → BLOCK.
-// Chrome headless at 1600×1500 CSS px (tall, so nothing scrolls: the film moves the camera), device scale 1.5 (2400×2250 frames, sharp under the film's zooms), through the
-// DevTools screencast with wall-clock timestamps. Writes public/footage/<clip>.mp4 (60 fps), its frames public/footage/<clip>/fNNNN.jpg and public/footage/marks.json
-// (when each stage card got its result, when the decision appeared, the run's own durationMs).
-// Usage: node scripts/footage.mjs <playwright-core dir> <ffmpeg.exe> <app url> <dallopay link>
+// Records the two live clips the film uses, from the running orchestrator (real subnet calls, real Finney reads, nothing mocked):
+//   approve: the clean vendor invoice, stake-weighted consensus APPROVE;  attack: the Fail-Closed Adversarial Replay (three attacks).
+// Chrome headless at 1600x1500 CSS px, device scale 1.5, through the DevTools screencast with wall-clock timestamps.
+// Writes public/footage/<clip>.mp4, its frames public/footage/<clip>/fNNNN.jpg and public/footage/marks.json
+// (marks, element rectangles the camera aims at, the run data, the live metagraph and the proof records).
+// Usage: node scripts/footage.mjs <playwright-core dir> <ffmpeg.exe> <app url>
 import { createRequire } from 'node:module';
 import { writeFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -76,6 +76,13 @@ async function clip(name, act) {
 
   await act({ page, sleep, moveTo, clickOn, scrollToY, yOf, mark });
   const pageMarks = await page.evaluate(() => window.__marks);
+  const data = await page.evaluate(() => {
+    const r = window.dalloLastReport;
+    return {
+      report: r ? { decision: r.verdict.decision, durationMs: r.durationMs, consensus: r.consensus, reportHash: r.reportHash, synapses: r.calls.filter((c) => c.synapse).length, hotkey: r.calls.find((c) => c.synapse)?.synapse.dendrite.hotkey } : null,
+      replay: (window.dalloReplay || []).map((s) => ({ freeze: s.freeze, decision: s.report?.verdict?.decision, consensus: s.report?.consensus, reportHash: s.report?.reportHash })),
+    };
+  });
   await Promise.race([cdp.send('Page.stopScreencast'), sleep(3000)]);
   const END = Date.now() / 1000;
   await page.close();
@@ -100,31 +107,40 @@ async function clip(name, act) {
   const all = [...marks, ...pageMarks.map((m) => ({ ...m, at: m.at - T0 }))].sort((a, b) => a.at - b.at);
   console.log(`${name}: ${(END - T0).toFixed(1)} s, ${fs.length} frames;`, all.map((m) => `${m.k}${m.v ? '=' + m.v : ''}@${m.at.toFixed(2)}`).join(' '));
   const count = readdirSync(path.join(OUT, name)).filter((f) => f.endsWith('.jpg')).length;
-  return { length: END - T0, frames: count, marks: all.map((m) => ({ ...m, at: +m.at.toFixed(3) })) };
+  return { data, length: END - T0, frames: count, marks: all.map((m) => ({ ...m, at: +m.at.toFixed(3) })) };
 }
+
+// Viewport rectangle of an element at this moment (the film's camera aims at these).
+const rectOf = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null; }, sel);
 
 const result = {};
 result.approve = await clip('approve', async ({ page, sleep, moveTo, clickOn, scrollToY, yOf, mark }) => {
+  await page.waitForSelector('.mgc', { timeout: 30000 });
+  mark('mg', { rect: await rectOf(page, '.panel.mg') });
+  await sleep(1800);
+  await scrollToY(await yOf('main', 16), 1100); await sleep(250);
+  mark('main', { rect: await rectOf(page, 'main') });
+  await clickOn('#scenarios .chip:nth-child(1)', 800); await sleep(700);
+  await clickOn('#run'); mark('run');
+  await page.waitForSelector('#decision.APPROVE', { timeout: 40000 });
+  await page.waitForFunction(() => window.dalloLastReport);
+  mark('result', { rect: await rectOf(page, '#decision'), consensusRect: await rectOf(page, '#consensus') });
+  await moveTo(1150, 300, 700); await sleep(3600);
+});
+result.attack = await clip('attack', async ({ page, sleep, clickOn, scrollToY, yOf, mark }) => {
+  await page.waitForSelector('.mgc', { timeout: 30000 });
+  await scrollToY(await yOf('.panel.attack', 16), 900); await sleep(400);
+  await clickOn('#attack', 800); mark('run');
+  await page.waitForFunction(() => document.querySelectorAll('.atk.frozen').length >= 1, null, { timeout: 40000 }); mark('freeze1');
+  await page.waitForFunction(() => (window.dalloReplay || []).every((s) => s.report), null, { timeout: 60000 });
   await sleep(500);
-  await clickOn('#text', 800);
-  await page.keyboard.press('Control+A'); await page.keyboard.press('Delete');
-  const text = `Settle this DalloPay payment link: ${LINK}`; const t0 = Date.now(); let i = 0;
-  while (i < text.length) { const want = Math.ceil(text.length * Math.min(1, (Date.now() - t0) / 1300)) || 1; if (want > i) { await page.keyboard.insertText(text.slice(i, want)); i = want; } await sleep(25); }
-  mark('typed'); await sleep(300);
-  await clickOn('#run'); mark('run');
-  await page.waitForSelector('#decision.APPROVE', { timeout: 40000 }); mark('result');
-  await moveTo(1150, 250, 700); await sleep(1500);
-  await clickOn('.tabs button[data-tab="settlement"]'); mark('x402');
-  await sleep(2600);
+  mark('done', { rect: await rectOf(page, '#attack-lanes'), freezeRect: await rectOf(page, '#freeze') });
+  await sleep(4000);
 });
-result.block = await clip('block', async ({ page, sleep, moveTo, clickOn, mark }) => {
-  await sleep(400);
-  await clickOn('#scenarios .chip:nth-child(4)', 800); mark('loaded'); await sleep(900);
-  await clickOn('#run'); mark('run');
-  await page.waitForSelector('#decision.BLOCK', { timeout: 40000 }); mark('result');
-  await sleep(1400);
-  await moveTo(560, 520, 800); mark('stageB');
-  await sleep(3000);
-});
+// Real data the film overlays, taken from the same page after both runs.
+const app = process.argv[4];
+const page = await browser.newPage();
+result.metagraph = await (await page.request.get(`${app}/api/metagraph`)).json();
+result.proofs = await (await page.request.get(`${app}/api/proofs`)).json();
 await browser.close();
 writeFileSync(path.join(OUT, 'marks.json'), JSON.stringify(result, null, 2));

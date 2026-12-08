@@ -3,11 +3,12 @@
 import asyncio, json, os, subprocess, sys
 LINES = [
   ("n1", "AI agents can spend money now. So who stops a bad invoice?"),
-  ("n2", "DalloPay, with six Bittensor subnets."),
-  ("n3", "Here's a real ten-cent USDC payment link on Base. Six subnets check it in parallel: the invoice, the contract, market risk, the receipt, reputation, and impersonation. Approved in about four seconds, with x402 payment requirements ready to sign."),
-  ("n4", "Now, an attack. This invoice hides an unlimited token approval inside its memo. Bitsec, on subnet sixty, catches it, and the policy gate fails closed. Blocked. No payment requirements are issued."),
-  ("n5", "Every decision is fused from six independent subnets, checked against the Finney chain, and hashed into an audit report. It's priced per check, for merchants, AI agents, and wallets."),
-  ("n6", "DalloPay. Safe stablecoin settlement, powered by Bittensor."),
+  ("n2", "DalloPay, settled by six Bittensor subnets."),
+  ("n3", "First, the chain. Every run reads the live Finney metagraph for all six subnets: the TAO staked in each, and how far its validators agree. Stale and inactive validators are dropped, and the rest becomes each subnet's vote weight."),
+  ("n4", "Now a real invoice. Six subnets answer in parallel, and every request is signed as an Ed25519 dendrite synapse. Votes are weighted by stake, and approval needs a two-thirds supermajority. Approved, with x402 payment requirements ready."),
+  ("n5", "Now the attacks. A poisoned look-alike address, laundering instructions, and a manipulated exchange rate, all at once. The moment any subnet vetoes, the whole settlement freezes. Stake can't outvote a veto. Three attacks, three freezes, and no payment is issued."),
+  ("n6", "Every report is hashed. Settlements and blocks become memos for Base Sepolia, and one command re-reads the chain and checks every hash and signature."),
+  ("n7", "DalloPay. Safe stablecoin settlement, powered by Bittensor."),
 ]
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "audio")
 async def main():

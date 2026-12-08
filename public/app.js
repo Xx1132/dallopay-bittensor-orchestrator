@@ -116,7 +116,7 @@ async function run() {
     if (ev.type === 'chain') renderRegistry(ev.chain);
     if (ev.type === 'metagraph') renderMetagraph(ev.metagraph);
     if (ev.type === 'consensus') renderConsensus(ev.consensus);
-    if (ev.type === 'run:done') { lastReport = ev.report; renderDecision(ev.report); renderConsensus(ev.report.consensus); renderHealth(null, ev.report.stages); }
+    if (ev.type === 'run:done') { lastReport = window.dalloLastReport = ev.report; renderDecision(ev.report); renderConsensus(ev.report.consensus); renderHealth(null, ev.report.stages); }
     if (ev.type === 'error') { $('#decision').innerHTML = `<span>Error: ${esc(ev.message)}</span>`; }
   };
   try {
@@ -227,7 +227,7 @@ async function adversarialReplay() {
   try { attacks = replay ? null : await (await fetch('/api/adversarial')).json(); } catch { attacks = null; }
   const fz = $('#freeze');
   if (!attacks) { fz.hidden = false; fz.innerHTML = '<span class="meta">The replay needs the live API (npm start or the deployed Worker).</span>'; btn.disabled = false; btn.textContent = '▶ Adversarial Attack Replay'; return; }
-  const states = attacks.map(() => ({ lanes: {}, freeze: null, report: null, end: 0 }));
+  const states = window.dalloReplay = attacks.map(() => ({ lanes: {}, freeze: null, report: null, end: 0 }));
   const t0 = performance.now(); let first = null;
   const draw = () => {
     $('#attack-lanes').innerHTML = attacks.map((a, i) => attackCard(a, states[i])).join('');

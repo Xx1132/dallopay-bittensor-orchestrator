@@ -1,4 +1,5 @@
-// DalloPay × 6 Bittensor subnets: a 65 s, 1920×1080, 60 fps film.
+// DalloPay × 6 Bittensor subnets: a 79 s, 1920×1080, 60 fps film. Live Finney metagraph → stake-weighted consensus →
+// Fail-Closed Adversarial Replay → hashed memos for Base Sepolia, checked by verify.mjs.
 // The look is dallopay.com's own: the field texture (haze, rules, grain, floor), glass blocks, Pretendard,
 // the action blue and the status colours (src/tokens.json, copied from the site's design tokens).
 // The two app shots are real runs of the orchestrator (public/footage), framed by a camera that moves in the film.
@@ -6,7 +7,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {loadFont} from '@remotion/fonts';
 import T from './tokens.json';
-import {APPROVE_RUN, BLOCK_RUN, CAPTIONS, FPS, SCENES, VOICE, sec} from './timeline';
+import {APPROVE_RUN, ATTACK_RUN, CAPTIONS, FPS, METAGRAPH, PROOFS, SCENES, VOICE, sec, type Consensus} from './timeline';
 
 loadFont({family: 'Pretendard', url: staticFile('fonts/pretendard-variable-1.3.9.woff2'), weight: '100 900', format: 'woff2'}).catch(() => {});
 const FONT = 'Pretendard, "Segoe UI", sans-serif';
@@ -106,7 +107,7 @@ const Hook: React.FC = () => {
               <span style={{background: 'linear-gradient(92deg,#ffffff 0%, #9cc5ff 60%, #6f9dff 100%)', WebkitBackgroundClip: 'text', color: 'transparent'}}>6 Bittensor Subnets</span>
             </div>
           </div>
-          <div style={{marginTop: 40, font: `500 30px/1.4 ${FONT}`, color: '#b9c8de'}}>Every stablecoin payment is checked by six independent subnets before money moves.</div>
+          <div style={{marginTop: 40, font: `500 30px/1.4 ${FONT}`, color: '#b9c8de'}}>Six subnets vote on every stablecoin payment, weighted by their live stake on Finney.</div>
           <div style={{display: 'flex', gap: 14, marginTop: 40, flexWrap: 'wrap'}}>
             {SUBNETS.map((s, i) => {
               const k = ramp(f, sec(5.5) + i * 6, sec(5.5) + i * 6 + 18);
@@ -119,171 +120,6 @@ const Hook: React.FC = () => {
   );
 };
 
-// ---------- Live footage on a moving camera ----------
-
-type Rect = {t: number; x: number; y: number; w: number};
-const WIN = {x: 64, y: 112, w: 1376, h: 796};
-const camAt = (t: number, keys: Rect[]) => {
-  if (t <= keys[0].t) return keys[0];
-  for (let i = 1; i < keys.length; i++) {
-    const a = keys[i - 1], b = keys[i];
-    if (t <= b.t) { const k = INOUT((t - a.t) / (b.t - a.t)); return {t, x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k)}; }
-  }
-  return keys[keys.length - 1];
-};
-
-const Footage: React.FC<{src: string; frames: number; keys: Rect[]; tone: number[]; glow: number; shake?: number}> = ({src, frames, keys, tone, glow, shake = 0}) => {
-  const f = useCurrentFrame(); const t = f / FPS;
-  const cam = camAt(t, keys);
-  const inner = {w: WIN.w - 3, h: WIN.h - 3};
-  const scale = inner.w / cam.w;
-  const enter = ramp(f, 0, 30);
-  const rotY = -7 + 4 * ramp(f, 0, sec(12), INOUT) + Math.sin(f / 90) * 0.8;
-  const rotX = 3.5 - 1.5 * ramp(f, 0, sec(12), INOUT);
-  const sx = shake ? Math.sin(f * 2.3) * 9 * shake : 0;
-  const lastFrame = frames - 1;
-  // Frame sequence (public/footage/<clip>/fNNNN.jpg, 60 fps): exact frames, held on the last one.
-  const n = String(Math.min(f, lastFrame) + 1).padStart(4, '0');
-  return (
-    <div style={{position: 'absolute', inset: 0, perspective: 2400}}>
-      <Glass radius={28} tone={tone} glow={glow} style={{left: WIN.x + sx, top: WIN.y, width: WIN.w, height: WIN.h, opacity: enter,
-        transform: `rotateY(${rotY}deg) rotateX(${rotX}deg) translateZ(${(1 - enter) * -200}px)`, transformOrigin: '60% 50%'}}>
-        <div style={{position: 'absolute', left: 0, top: 0, width: 1600, height: 1500, transformOrigin: '0 0',
-          transform: `translate(${-cam.x * scale}px, ${-cam.y * scale}px) scale(${scale})`}}>
-          <Img src={staticFile(`footage/${src}/f${n}.jpg`)} style={{width: 1600, height: 1500}} />
-        </div>
-        <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 18%)', pointerEvents: 'none'}} />
-      </Glass>
-    </div>
-  );
-};
-
-const MODE_COLOR: Record<string, string> = {LIVE: T.ok, 'PARTIAL-LIVE': T.link, 'NOT-APPLICABLE': '#94a3b8', FALLBACK: T.warn};
-const MODE_LABEL: Record<string, string> = {LIVE: 'LIVE', 'PARTIAL-LIVE': 'PARTIAL', 'NOT-APPLICABLE': 'N/A', FALLBACK: 'FALLBACK'};
-
-/** The six subnets, each lit when its real result arrived (times from the recorded run). */
-const Rail: React.FC<{run: typeof APPROVE_RUN; title: string; flag?: {id: string; label: string}}> = ({run, title, flag}) => {
-  const f = useCurrentFrame();
-  return (
-    <Glass radius={26} style={{left: 1476, top: WIN.y, width: 380, height: WIN.h, opacity: ramp(f, 10, 40)}} pad={26}>
-      <div style={{font: `700 22px ${FONT}`, color: '#c9d6ea', letterSpacing: '-.01em'}}>{title}</div>
-      <div style={{display: 'grid', gap: 14, marginTop: 22}}>
-        {SUBNETS.map((s) => {
-          const st = run.stages.find((x) => x.id === s.id);
-          const on = st ? ramp(f, sec(st.at), sec(st.at) + 14) : 0;
-          const flagged = flag?.id === s.id;
-          const color = flagged ? T.bad : MODE_COLOR[st?.mode ?? ''] ?? '#94a3b8';
-          const label = flagged ? flag!.label : MODE_LABEL[st?.mode ?? ''] ?? '';
-          return (
-            <div key={s.id} style={{display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', padding: '14px 16px', borderRadius: 16,
-              background: `rgba(${flagged ? '248,113,113' : '214,228,255'},${0.05 + 0.08 * on})`, border: `1px solid rgba(214,228,255,${0.08 + 0.12 * on})`,
-              boxShadow: on ? `0 0 ${24 * on}px ${color}55` : 'none', transform: `translateX(${(1 - on) * 8}px)`}}>
-              <span style={{font: `700 20px ${MONO}`, color: on ? color : '#6b7a90'}}>{s.sn}</span>
-              <span>
-                <span style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
-                  <b style={{font: `700 22px ${FONT}`, color: on ? '#eef3fb' : '#7f8ea5'}}>{s.name}</b>
-                  <span style={{font: `700 14px ${MONO}`, color, opacity: on}}>{label}</span>
-                </span>
-                <span style={{font: `500 16px ${FONT}`, color: '#94a3b8'}}>{s.role}</span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </Glass>
-  );
-};
-
-const Callout: React.FC<{at: number; x: number; y: number; w: number; tone: number[]; children: React.ReactNode; until?: number}> = ({at, x, y, w, tone, children, until}) => {
-  const f = useCurrentFrame(); const {fps} = useVideoConfig();
-  const k = spring({frame: f - at, fps, config: {damping: 14, mass: 0.7}});
-  const o = until ? ramp(f, until, until + 16) : 0;
-  if (f < at) return null;
-  return (
-    <Glass radius={24} tone={tone} glow={1.2} style={{left: x, top: y, width: w, opacity: Math.min(1, k) * (1 - o), transform: `scale(${0.82 + 0.18 * Math.min(1, k)}) translateY(${(1 - Math.min(1, k)) * 24}px)`}} pad={24}>
-      {children}
-    </Glass>
-  );
-};
-
-// ---------- Scene 2: real link → APPROVE ----------
-
-const APPROVE_KEYS = (r: typeof APPROVE_RUN): Rect[] => [
-  {t: 0, x: 0, y: 0, w: 1600},
-  {t: 1.2, x: 0, y: 120, w: 820},
-  {t: r.at('run') - 0.3, x: 0, y: 120, w: 820},
-  {t: r.at('run') + 0.9, x: 330, y: 60, w: 1270},
-  {t: r.decisionAt, x: 330, y: 60, w: 1270},
-  {t: r.decisionAt + 0.9, x: 350, y: 70, w: 900},
-  {t: r.at('x402') - 0.6, x: 350, y: 70, w: 900},
-  {t: r.at('x402') + 0.6, x: 340, y: 560, w: 1260},
-  {t: r.length + 1.5, x: 0, y: 0, w: 1600},
-];
-
-const ApproveScene: React.FC = () => {
-  const r = APPROVE_RUN; const secs = (r.ms / 1000).toFixed(1);
-  return (
-    <AbsoluteFill>
-      <div style={{position: 'absolute', left: WIN.x, top: 36}}><Pill dot={T.ok}>LIVE · real DalloPay payment link · 0.1 USDC on Base</Pill></div>
-      <Footage src="approve" frames={r.frames} keys={APPROVE_KEYS(r)} tone={[37, 99, 235]} glow={1} />
-      <Rail run={r} title="6 subnets · live results" />
-      <Callout at={sec(r.decisionAt) + 6} x={800} y={150} w={620} tone={[52, 211, 153]}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
-          <div style={{width: 64, height: 64, borderRadius: 32, background: 'rgba(52,211,153,.18)', border: `2px solid ${T.ok}`, display: 'grid', placeItems: 'center', color: T.ok, font: `800 36px ${FONT}`}}>✓</div>
-          <div>
-            <div style={{font: `800 46px/1 ${FONT}`, color: T.ok, letterSpacing: '-.02em'}}>APPROVE <span style={{color: '#eaf1fb'}}>in {secs} s</span></div>
-            <div style={{font: `500 20px ${MONO}`, color: '#b9c8de', marginTop: 8}}>composite risk {r.risk} · {r.live} live</div>
-          </div>
-        </div>
-      </Callout>
-      <Callout at={sec(r.at('x402')) + 24} x={760} y={690} w={640} tone={[37, 99, 235]}>
-        <div style={{font: `700 26px ${FONT}`, color: '#eef3fb'}}>x402 payment requirements</div>
-        <div style={{font: `500 20px ${MONO}`, color: T.link, marginTop: 8}}>exact · 100000 units = 0.1 USDC · Base</div>
-        <div style={{font: `500 18px ${FONT}`, color: '#94a3b8', marginTop: 6}}>plus an HMAC settlement ticket, valid 15 minutes</div>
-      </Callout>
-    </AbsoluteFill>
-  );
-};
-
-// ---------- Scene 3: attack → fail-closed BLOCK ----------
-
-const BLOCK_KEYS = (r: typeof BLOCK_RUN): Rect[] => [
-  {t: 0, x: 0, y: 40, w: 1000},
-  {t: 1.0, x: 0, y: 60, w: 820},
-  {t: r.at('run') - 0.4, x: 0, y: 60, w: 820},
-  {t: r.at('run') + 0.8, x: 330, y: 60, w: 1270},
-  {t: r.decisionAt, x: 330, y: 60, w: 1270},
-  {t: r.decisionAt + 0.8, x: 350, y: 70, w: 880},
-  {t: r.at('stageB') - 0.3, x: 350, y: 70, w: 880},
-  {t: r.at('stageB') + 1.0, x: 560, y: 210, w: 760},
-  {t: r.length + 1.2, x: 300, y: 40, w: 1300},
-];
-
-const BlockScene: React.FC = () => {
-  const f = useCurrentFrame(); const r = BLOCK_RUN;
-  const hit = sec(r.decisionAt);
-  const red = ramp(f, hit - 4, hit + 10);
-  const pulse = f > hit ? Math.exp(-(f - hit) / 40) : 0;
-  const blue = [37, 99, 235], warm = [248, 113, 113];
-  const tone = blue.map((c, i) => Math.round(mix(c, warm[i], red)));
-  return (
-    <AbsoluteFill>
-      <div style={{position: 'absolute', left: WIN.x, top: 36}}><Pill dot={red > 0.5 ? T.bad : T.warn}>ATTACK · unlimited approve() hidden in the invoice memo</Pill></div>
-      <AbsoluteFill style={{boxShadow: `inset 0 0 ${120 + 120 * pulse}px rgba(248,113,113,${0.45 * red + 0.35 * pulse})`}} />
-      <Footage src="block" frames={r.frames} keys={BLOCK_KEYS(r)} tone={tone} glow={1 + 0.8 * red} shake={pulse} />
-      <Rail run={r} title="6 subnets · live results" flag={{id: 'B', label: 'HARD BLOCK'}} />
-      <Callout at={hit + 8} x={800} y={140} w={600} tone={warm}>
-        <div style={{font: `850 64px/1 ${FONT}`, color: T.bad, letterSpacing: '-.02em'}}>BLOCKED</div>
-        <div style={{font: `700 24px ${FONT}`, color: '#ffe1e1', marginTop: 10}}>Fail-closed policy gate</div>
-        <div style={{font: `500 19px ${MONO}`, color: '#d7c3c8', marginTop: 6}}>no x402 payment requirements issued</div>
-      </Callout>
-      <Callout at={sec(r.at('stageB')) + 40} x={140} y={700} w={700} tone={warm}>
-        <div style={{font: `700 24px ${FONT}`, color: '#eef3fb'}}>SN60 Bitsec · memo payload check</div>
-        <div style={{font: `500 19px ${MONO}`, color: '#ffc2c2', marginTop: 8}}>ERC-20 approve() calldata + prompt injection</div>
-      </Callout>
-    </AbsoluteFill>
-  );
-};
 
 // ---------- Scene 4: orchestration flow and the three strengths ----------
 
@@ -305,67 +141,298 @@ const Link: React.FC<{a: number[]; b: number[]; at: number; color: string; dots?
   );
 };
 
-const Node: React.FC<{x: number; y: number; w: number; h: number; at: number; tone?: number[]; children: React.ReactNode}> = ({x, y, w, h, at, tone, children}) => {
-  const f = useCurrentFrame();
-  const k = ramp(f, at, at + 20);
-  return <Glass radius={20} tone={tone} glow={0.7} style={{left: x, top: y, width: w, height: h, opacity: k, transform: `scale(${0.9 + 0.1 * k})`}} pad={0}>
-    <div style={{height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 22px'}}>{children}</div></Glass>;
+const NAME: Record<string, string> = {64: 'Chutes', 60: 'Bitsec', 50: 'Synth', 34: 'BitMind', 22: 'Desearch', 6: 'Numinous'};
+const VOTE_COLOR: Record<string, string> = {APPROVE: T.ok, REVIEW: T.warn, VETO: T.bad, ABSTAIN: '#94a3b8'};
+const pct = (w: number) => `${(w * 100).toFixed(1)}%`;
+
+const Callout: React.FC<{at: number; x: number; y: number; w: number; tone: number[]; children: React.ReactNode; until?: number}> = ({at, x, y, w, tone, children, until}) => {
+  const f = useCurrentFrame(); const {fps} = useVideoConfig();
+  const k = spring({frame: f - at, fps, config: {damping: 14, mass: 0.7}});
+  const o = until ? ramp(f, until, until + 16) : 0;
+  if (f < at) return null;
+  return (
+    <Glass radius={24} tone={tone} glow={1.2} style={{left: x, top: y, width: w, opacity: Math.min(1, k) * (1 - o), transform: `scale(${0.82 + 0.18 * Math.min(1, k)}) translateY(${(1 - Math.min(1, k)) * 24}px)`}} pad={24}>
+      {children}
+    </Glass>
+  );
 };
 
-const ArchScene: React.FC = () => {
-  const f = useCurrentFrame(); const {fps} = useVideoConfig();
-  const cardsAt = sec(6.6);
-  const dim = ramp(f, cardsAt - 24, cardsAt + 6);
-  const IN = {x: 90, y: 440, w: 300, h: 130};
-  const SUB = SUBNETS.map((s, i) => ({...s, x: 640, y: 170 + i * 112, w: 380, h: 88}));
-  const GATE = {x: 1180, y: 440, w: 280, h: 130};
-  const OUT = [['APPROVE → x402', [52, 211, 153], T.ok, 300], ['REVIEW → held', [251, 191, 36], T.warn, 455], ['BLOCK → no payment', [248, 113, 113], T.bad, 610]] as const;
-  const secs = (APPROVE_RUN.ms / 1000).toFixed(1);
-  const cards = [
-    {k: 'Real DalloPay link', big: '0.1 USDC', sub: `on Base · read-only API · APPROVE in ${secs} s`},
-    {k: 'Fail-closed gate', big: 'BLOCK = no x402', sub: 'a hard block issues no payment requirements; STRICT_LIVE holds fallbacks'},
-    {k: '6 distinct subnets', big: 'on Finney', sub: 'identities checked on-chain every run · 19 tests · 7 live scenarios'},
-  ];
+// ---------- Scene 2: the live Finney metagraph → vote weights ----------
+
+const MetagraphScene: React.FC = () => {
+  const f = useCurrentFrame();
+  const mg = METAGRAPH;
+  const order = Object.keys(mg.weights).sort((a, b) => mg.weights[b] - mg.weights[a]);
+  const maxW = Math.max(...Object.values(mg.weights));
+  const head = ramp(f, 0, 26);
+  const formula = ramp(f, sec(9.2), sec(9.9));
   return (
     <AbsoluteFill>
-      <div style={{position: 'absolute', left: 90, top: 56, font: `760 54px/1.08 ${FONT}`, letterSpacing: '-.03em', color: '#f3f7ff', opacity: ramp(f, 0, 24), transform: `translateY(${(1 - ramp(f, 0, 24)) * 24}px)`}}>
-        One invoice. <span style={{color: T.link}}>Six independent subnets.</span> One gate.
+      <div style={{position: 'absolute', left: 90, top: 60, opacity: head, transform: `translateY(${(1 - head) * 24}px)`}}>
+        <Pill dot={T.ok}>LIVE · Bittensor Finney · finalized block #{mg.block.toLocaleString('en-US')}</Pill>
+        <div style={{font: `760 56px/1.1 ${FONT}`, letterSpacing: '-.03em', color: '#f3f7ff', marginTop: 22}}>Stake decides <span style={{color: T.link}}>how much each subnet's vote counts.</span></div>
       </div>
-      <div style={{position: 'absolute', inset: 0, opacity: 1 - dim, transform: `translateY(${-40 * dim}px) scale(${1 - 0.06 * dim})`}}>
-        <svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
-          {SUB.map((s, i) => <Link key={'a' + i} a={[IN.x + IN.w, IN.y + IN.h / 2]} b={[s.x, s.y + s.h / 2]} at={20 + i * 5} color={T.link} />)}
-          {SUB.map((s, i) => <Link key={'b' + i} a={[s.x + s.w, s.y + s.h / 2]} b={[GATE.x, GATE.y + GATE.h / 2]} at={70 + i * 5} color={T.link} />)}
-          {OUT.map(([, , c, y], i) => <Link key={'c' + i} a={[GATE.x + GATE.w, GATE.y + GATE.h / 2]} b={[1560, y + 40]} at={130 + i * 8} color={c} />)}
-        </svg>
-        <Node {...IN} at={8}><div style={{font: `700 26px ${FONT}`, color: '#eef3fb'}}>Invoice</div><div style={{font: `500 18px ${FONT}`, color: '#94a3b8'}}>text or DalloPay link</div></Node>
-        {SUB.map((s, i) => (
-          <Node key={s.id} x={s.x} y={s.y} w={s.w} h={s.h} at={36 + i * 6}>
-            <div style={{display: 'flex', gap: 16, alignItems: 'baseline'}}><b style={{font: `700 20px ${MONO}`, color: T.link}}>{s.sn}</b><b style={{font: `700 24px ${FONT}`, color: '#eef3fb'}}>{s.name}</b></div>
-            <div style={{font: `500 17px ${FONT}`, color: '#94a3b8'}}>{s.role}</div>
-          </Node>
-        ))}
-        <Node {...GATE} at={100} tone={[156, 197, 255]}><div style={{font: `700 26px ${FONT}`, color: '#eef3fb'}}>Policy gate</div><div style={{font: `500 18px ${FONT}`, color: '#94a3b8'}}>weights · hard blocks</div></Node>
-        {OUT.map(([label, tone, c, y], i) => (
-          <Node key={label} x={1560} y={y} w={300} h={80} at={150 + i * 8} tone={tone as unknown as number[]}><div style={{font: `750 22px ${MONO}`, color: c}}>{label}</div></Node>
-        ))}
-      </div>
-      {cards.map((c, i) => {
-        const k = spring({frame: f - cardsAt - i * 9, fps, config: {damping: 15, mass: 0.8}});
-        return (
-          <Glass key={c.k} radius={28} glow={1} style={{left: 90 + i * 590, top: 340, width: 560, height: 300, opacity: Math.min(1, Math.max(0, k)), transform: `translateY(${(1 - Math.min(1, k)) * 120}px)`}} pad={40}>
-            <div style={{font: `650 24px ${FONT}`, color: T.link}}>{c.k}</div>
-            <div style={{font: `800 58px/1.05 ${FONT}`, letterSpacing: '-.03em', color: '#f5f8ff', marginTop: 22}}>{c.big}</div>
-            <div style={{font: `500 23px/1.45 ${FONT}`, color: '#b9c8de', marginTop: 20}}>{c.sub}</div>
-          </Glass>
-        );
-      })}
-      <div style={{position: 'absolute', left: 90, top: 700, display: 'flex', gap: 14, alignItems: 'center', opacity: ramp(f, cardsAt + 40, cardsAt + 64)}}>
-        <span style={{font: `650 24px ${FONT}`, color: '#c9d6ea', marginRight: 6}}>Priced per check →</span>
-        <Pill>DalloPay merchants</Pill><Pill>AI agents on x402</Pill><Pill>Wallets & processors</Pill>
+      <Glass radius={28} style={{left: 90, top: 260, width: 1740, height: 560, opacity: ramp(f, 10, 36)}} pad={30}>
+        <div style={{display: 'grid', gridTemplateColumns: '210px 230px 260px 200px 1fr', gap: 0, font: `600 17px ${MONO}`, color: '#7f8ea5', padding: '0 12px 12px', borderBottom: `1px solid ${T.line}`}}>
+          <span>subnet</span><span>TAO staked</span><span>validators kept</span><span>stake-wtd vTrust</span><span>vote weight</span>
+        </div>
+        {order.map((n, i) => {
+          const s = mg.subnets[n]; const w = mg.weights[n];
+          const at = 30 + i * 14;
+          const k = ramp(f, at, at + 26);
+          const grow = ramp(f, at + 12, at + 70, INOUT);
+          const filtered = s.filteredValidators.inactive + s.filteredValidators.noStake + s.filteredValidators.stale;
+          const filt = ramp(f, sec(6.5) + i * 6, sec(6.5) + i * 6 + 20);
+          return (
+            <div key={n} style={{display: 'grid', gridTemplateColumns: '210px 230px 260px 200px 1fr', alignItems: 'center', padding: '25px 12px', borderBottom: `1px solid rgba(214,228,255,.06)`,
+              opacity: k, transform: `translateX(${(1 - k) * 40}px)`}}>
+              <span><b style={{font: `700 22px ${MONO}`, color: T.link}}>SN{n}</b> <b style={{font: `700 24px ${FONT}`, color: '#eef3fb', marginLeft: 8}}>{NAME[n]}</b></span>
+              <span style={{font: `600 24px ${MONO}`, color: '#dfe8f6'}}>{Math.round(s.taoStake * grow).toLocaleString('en-US')} τ</span>
+              <span style={{font: `600 22px ${MONO}`, color: '#dfe8f6'}}>{s.validators}
+                <span style={{color: T.warn, opacity: filt, marginLeft: 12, fontSize: 18}}>−{filtered} stale / inactive</span></span>
+              <span style={{font: `600 22px ${MONO}`, color: '#dfe8f6'}}>{(s.stakeWeightedVtrust * grow).toFixed(4)}</span>
+              <span style={{display: 'flex', alignItems: 'center', gap: 16}}>
+                <span style={{flex: 1, height: 16, borderRadius: 8, background: 'rgba(214,228,255,.07)', overflow: 'hidden'}}>
+                  <span style={{display: 'block', height: '100%', width: `${(w / maxW) * 100 * grow}%`, borderRadius: 8, background: `linear-gradient(90deg, ${T.link}, #6f9dff)`, boxShadow: `0 0 18px ${T.link}88`}} />
+                </span>
+                <b style={{font: `800 26px ${MONO}`, color: '#f5f8ff', width: 100, textAlign: 'right'}}>{pct(w * grow)}</b>
+              </span>
+            </div>
+          );
+        })}
+      </Glass>
+      <div style={{position: 'absolute', left: 90, top: 850, display: 'flex', gap: 14, alignItems: 'center', opacity: formula, transform: `translateY(${(1 - formula) * 16}px)`}}>
+        <Pill style={{font: `600 22px ${MONO}`, color: T.link}}>vote weight = TAO stake × stake-weighted validator trust</Pill>
+        <Pill>read from SubtensorModule storage · no SDK · no key</Pill>
       </div>
     </AbsoluteFill>
   );
 };
+
+// ---------- Live footage on a moving camera ----------
+
+type Cam = {t: number; x: number; y: number; w: number};
+const WIN = {x: 64, y: 112, w: 1376, h: 796};
+const camAt = (t: number, keys: Cam[]) => {
+  if (t <= keys[0].t) return keys[0];
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1], b = keys[i];
+    if (t <= b.t) { const k = INOUT((t - a.t) / (b.t - a.t)); return {t, x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k)}; }
+  }
+  return keys[keys.length - 1];
+};
+
+/** A real clip as a frame sequence. offset: seconds of the clip skipped at the start. */
+const Footage: React.FC<{src: string; frames: number; keys: Cam[]; tone: number[]; glow: number; shake?: number; offset?: number}> = ({src, frames, keys, tone, glow, shake = 0, offset = 0}) => {
+  const f = useCurrentFrame(); const t = f / FPS + offset;
+  const cam = camAt(t, keys);
+  const inner = {w: WIN.w - 3, h: WIN.h - 3};
+  const scale = inner.w / cam.w;
+  const enter = ramp(f, 0, 30);
+  const rotY = -6 + 4 * ramp(f, 0, sec(12), INOUT) + Math.sin(f / 90) * 0.8;
+  const rotX = 3 - 1.5 * ramp(f, 0, sec(12), INOUT);
+  const sx = shake ? Math.sin(f * 2.3) * 9 * shake : 0;
+  const n = String(Math.min(f + sec(offset), frames - 1) + 1).padStart(4, '0');
+  return (
+    <div style={{position: 'absolute', inset: 0, perspective: 2400}}>
+      <Glass radius={28} tone={tone} glow={glow} style={{left: WIN.x + sx, top: WIN.y, width: WIN.w, height: WIN.h, opacity: enter,
+        transform: `rotateY(${rotY}deg) rotateX(${rotX}deg) translateZ(${(1 - enter) * -200}px)`, transformOrigin: '60% 50%'}}>
+        <div style={{position: 'absolute', left: 0, top: 0, width: 1600, height: 1500, transformOrigin: '0 0',
+          transform: `translate(${-cam.x * scale}px, ${-cam.y * scale}px) scale(${scale})`}}>
+          <Img src={staticFile(`footage/${src}/f${n}.jpg`)} style={{width: 1600, height: 1500}} />
+        </div>
+        <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 18%)', pointerEvents: 'none'}} />
+      </Glass>
+    </div>
+  );
+};
+
+/** Stake-weighted tally: each subnet's vote lights at `at`, the bar fills to the shares, the ⅔ quorum line. */
+const Tally: React.FC<{c: Consensus; at: number; title: string; x?: number}> = ({c, at, title, x = 1476}) => {
+  const f = useCurrentFrame();
+  const fill = ramp(f, at + 20, at + 70, INOUT);
+  return (
+    <Glass radius={26} style={{left: x, top: WIN.y, width: 380, height: WIN.h, opacity: ramp(f, 10, 40)}} pad={24}>
+      <div style={{font: `700 21px ${FONT}`, color: '#c9d6ea'}}>{title}</div>
+      <div style={{display: 'grid', gap: 10, marginTop: 18}}>
+        {[...c.votes].sort((a, b) => b.stakeWeight - a.stakeWeight).map((v, i) => {
+          const on = ramp(f, at + i * 5, at + i * 5 + 14);
+          const color = VOTE_COLOR[v.vote];
+          return (
+            <div key={v.netuid} style={{display: 'grid', gridTemplateColumns: '70px 1fr auto', alignItems: 'center', gap: 8, padding: '11px 14px', borderRadius: 14,
+              background: `rgba(214,228,255,${0.04 + 0.06 * on})`, border: `1px solid ${on && v.vote === 'VETO' ? T.bad : 'rgba(214,228,255,.10)'}`, boxShadow: on && v.vote === 'VETO' ? `0 0 26px ${T.bad}66` : 'none'}}>
+              <span style={{font: `700 18px ${MONO}`, color: T.link}}>SN{v.netuid}</span>
+              <span><b style={{font: `700 19px ${FONT}`, color: '#eef3fb'}}>{v.subnet}</b> <span style={{font: `500 15px ${MONO}`, color: '#94a3b8'}}>{pct(v.stakeWeight)}</span></span>
+              <span style={{font: `800 15px ${MONO}`, color, opacity: on}}>{v.vote}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{marginTop: 22, font: `600 16px ${MONO}`, color: '#94a3b8'}}>stake-weighted vote</div>
+      <div style={{position: 'relative', height: 22, borderRadius: 6, background: 'rgba(214,228,255,.07)', marginTop: 8, display: 'flex', overflow: 'hidden'}}>
+        <i style={{width: `${c.approveShare * 100 * fill}%`, background: T.ok}} />
+        <i style={{width: `${c.reviewShare * 100 * fill}%`, background: T.warn}} />
+        <i style={{width: `${c.vetoShare * 100 * fill}%`, background: T.bad}} />
+        <span style={{position: 'absolute', left: `${c.quorum * 100}%`, top: -2, bottom: -2, width: 3, background: '#fff'}} />
+      </div>
+      <div style={{display: 'flex', justifyContent: 'space-between', font: `600 15px ${MONO}`, color: '#b9c8de', marginTop: 8}}>
+        <span style={{color: T.ok}}>approve {pct(c.approveShare * fill)}</span><span>quorum ⅔</span>{c.vetoShare ? <span style={{color: T.bad}}>veto {pct(c.vetoShare * fill)}</span> : null}
+      </div>
+      <div style={{marginTop: 14, font: `800 34px ${FONT}`, color: VOTE_COLOR[c.decision === 'BLOCK' ? 'VETO' : c.decision] ?? '#fff', opacity: ramp(f, at + 60, at + 80)}}>→ {c.decision}</div>
+    </Glass>
+  );
+};
+
+// ---------- Scene 3: a real invoice → stake-weighted APPROVE ----------
+
+const APPROVE_OFFSET = 2.6;
+const ApproveScene: React.FC = () => {
+  const r = APPROVE_RUN; const rep = r.data.report!;
+  const o = APPROVE_OFFSET; const run = r.at('run'), dec = r.at('result');
+  const keys: Cam[] = [
+    {t: o, x: 0, y: 0, w: 1600},
+    {t: run - 0.9, x: 0, y: 290, w: 1600},
+    {t: run + 0.6, x: 470, y: 330, w: 1110},
+    {t: dec, x: 470, y: 330, w: 1110},
+    {t: dec + 0.8, x: 470, y: 345, w: 1100},
+    {t: dec + 5.2, x: 470, y: 345, w: 1100},
+    {t: dec + 6.4, x: 470, y: 1170, w: 1110},
+    {t: dec + 10.5, x: 470, y: 1170, w: 1110},
+    {t: dec + 11.6, x: 0, y: 290, w: 1600},
+  ];
+  const decAt = sec(dec - o);
+  return (
+    <AbsoluteFill>
+      <div style={{position: 'absolute', left: WIN.x, top: 36}}><Pill dot={T.ok}>LIVE · six subnets · Ed25519-signed dendrite synapses</Pill></div>
+      <Footage src="approve" frames={r.frames} keys={keys} tone={[37, 99, 235]} glow={1} offset={o} />
+      <Tally c={rep.consensus} at={decAt} title={`Finney #${rep.consensus.block} · stake-weighted`} />
+      <Callout at={sec(dec + 6.6 - o)} x={160} y={170} w={760} tone={[37, 99, 235]} until={sec(dec + 10.4 - o)}>
+        <div style={{font: `700 25px ${FONT}`, color: '#eef3fb'}}>Every subnet call is a signed synapse</div>
+        <div style={{font: `500 18px/1.55 ${MONO}`, color: T.link, marginTop: 10}}>sign(nonce.hotkey.axon.uuid.sha3(body))<br />Ed25519 · {rep.synapses} synapses · hotkey {rep.hotkey.slice(0, 10)}…</div>
+        <div style={{font: `500 17px ${FONT}`, color: '#94a3b8', marginTop: 8}}>timeouts → 408, stale and outlier answers are filtered out</div>
+      </Callout>
+    </AbsoluteFill>
+  );
+};
+
+// ---------- Scene 4: Fail-Closed Adversarial Replay ----------
+
+const ATTACKS = ['Poisoned look-alike address', 'Mixer + split into fresh wallets', 'Manipulated FX rate'];
+const AttackScene: React.FC = () => {
+  const f = useCurrentFrame(); const r = ATTACK_RUN; const runAt = r.at('run');
+  const hit = sec(r.at('freeze1'));
+  const red = ramp(f, hit - 4, hit + 10);
+  const pulse = f > hit ? Math.exp(-(f - hit) / 40) : 0;
+  const blue = [37, 99, 235], warm = [248, 113, 113];
+  const tone = blue.map((c, i) => Math.round(mix(c, warm[i], red)));
+  const d = r.at('done');
+  const keys: Cam[] = [
+    {t: 0, x: 0, y: 0, w: 1600},
+    {t: runAt - 0.4, x: 0, y: 120, w: 1600},
+    {t: runAt + 0.6, x: 30, y: 210, w: 1540},
+    {t: d + 1.2, x: 30, y: 210, w: 1540},
+    {t: d + 2.4, x: 36, y: 320, w: 520},
+    {t: d + 4.6, x: 36, y: 320, w: 520},
+    {t: d + 5.8, x: 540, y: 320, w: 520},
+    {t: d + 8.0, x: 540, y: 320, w: 520},
+    {t: d + 9.2, x: 1040, y: 320, w: 530},
+    {t: d + 11.4, x: 1040, y: 320, w: 530},
+    {t: d + 12.6, x: 30, y: 210, w: 1540},
+  ];
+  return (
+    <AbsoluteFill>
+      <div style={{position: 'absolute', left: WIN.x, top: 36}}><Pill dot={red > 0.5 ? T.bad : T.warn}>FAIL-CLOSED ADVERSARIAL REPLAY · 3 attacks × 6 subnets</Pill></div>
+      <AbsoluteFill style={{boxShadow: `inset 0 0 ${120 + 120 * pulse}px rgba(248,113,113,${0.4 * red + 0.35 * pulse})`}} />
+      <Footage src="attack" frames={r.frames} keys={keys} tone={tone} glow={1 + 0.8 * red} shake={pulse} />
+      <Glass radius={26} tone={warm} glow={0.6 + 0.6 * red} style={{left: 1476, top: WIN.y, width: 380, height: WIN.h, opacity: ramp(f, 10, 40)}} pad={24}>
+        <div style={{font: `700 21px ${FONT}`, color: '#c9d6ea'}}>First veto freezes the settlement</div>
+        <div style={{display: 'grid', gap: 14, marginTop: 18}}>
+          {r.data.replay.map((a, i) => {
+            const at = sec(runAt + a.freeze.atMs / 1000);
+            const on = ramp(f, at, at + 14);
+            return (
+              <div key={i} style={{padding: '14px 16px', borderRadius: 16, background: `rgba(248,113,113,${0.04 + 0.1 * on})`, border: `1px solid rgba(248,113,113,${0.15 + 0.5 * on})`,
+                boxShadow: on ? `0 0 ${26 * on}px rgba(248,113,113,.35)` : 'none'}}>
+                <div style={{font: `700 19px ${FONT}`, color: '#eef3fb'}}>{ATTACKS[i]}</div>
+                <div style={{font: `800 22px ${MONO}`, color: on ? T.bad : '#6b7a90', marginTop: 8}}>{on > 0.05 ? `FROZEN · SN${a.freeze.netuid} ${a.freeze.subnet}` : 'running…'}</div>
+                <div style={{font: `500 15px ${MONO}`, color: '#d7c3c8', marginTop: 6, opacity: on}}>at {a.freeze.atMs} ms · {pct(a.freeze.stakeWeight)} of stake · veto {pct(a.consensus.vetoShare)}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{marginTop: 22, font: `600 17px/1.5 ${FONT}`, color: '#b9c8de', opacity: ramp(f, sec(d), sec(d) + 20)}}>
+          Approval needs ⅔ of stake; a veto from <i>any</i> subnet freezes. Stake cannot outvote a veto.
+        </div>
+        <div style={{marginTop: 14, font: `800 30px ${FONT}`, color: T.bad, opacity: ramp(f, sec(d), sec(d) + 20)}}>3 / 3 frozen · no x402</div>
+      </Glass>
+    </AbsoluteFill>
+  );
+};
+
+// ---------- Scene 5: hashed reports → Base Sepolia memos, checked by one command ----------
+
+const VERIFY_LINES = [
+  '✓ Finney metagraph read at the finalized head',
+  '✓   SubnetTAO re-read from Finney here matches',
+  '✓   phishing: report hash recomputed here',
+  "✓   phishing: stake-weighted consensus BLOCK, freeze carries the vetoing subnet's stake",
+  '✓   phishing: Ed25519 dendrite signatures verify',
+  '✓   laundering: settlement frozen by a subnet veto',
+  '✓   fx-manipulation: settlement frozen by a subnet veto',
+  '✓ Clean invoice approved with x402 requirements',
+  '✓ dallopay.com/api/v1 answers live',
+];
+
+const AnchorScene: React.FC = () => {
+  const f = useCurrentFrame();
+  const b = PROOFS.block, s = PROOFS.settle;
+  const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
+  const memoIn = ramp(f, sec(2.2), sec(2.8));
+  const chainIn = ramp(f, sec(3.6), sec(4.2));
+  const term = (i: number) => ramp(f, sec(5.2) + i * 14, sec(5.2) + i * 14 + 10);
+  const status = (p: typeof b) => (p.txHash ? `tx ${short(p.txHash)}` : 'one wallet-signed tx · /anchor');
+  return (
+    <AbsoluteFill>
+      <div style={{position: 'absolute', left: 90, top: 60, font: `760 54px/1.08 ${FONT}`, letterSpacing: '-.03em', color: '#f3f7ff', opacity: ramp(f, 0, 24)}}>
+        Hashed, anchored, <span style={{color: T.link}}>and checkable by anyone.</span>
+      </div>
+      <svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+        {b.attacks.map((_, i) => <Link key={i} a={[560, 232 + i * 74]} b={[660, 300]} at={sec(1.2) + i * 6} color={T.bad} />)}
+        <Link a={[1130, 300]} b={[1260, 380]} at={sec(3.4)} color={T.link} />
+        <Link a={[1130, 470]} b={[1260, 420]} at={sec(3.5)} color={T.ok} />
+      </svg>
+      {b.attacks.map((h, i) => (
+        <Glass key={h} radius={16} tone={[248, 113, 113]} glow={0.6} style={{left: 90, top: 200 + i * 74, width: 470, height: 62, opacity: ramp(f, 20 + i * 8, 40 + i * 8)}} pad={0}>
+          <div style={{height: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '0 18px', font: `600 18px ${MONO}`, color: '#ffd6d6'}}>
+            <span style={{color: T.bad}}>BLOCK</span><span style={{color: '#94a3b8'}}>report</span>{short(h)}
+          </div>
+        </Glass>
+      ))}
+      <Glass radius={20} tone={[248, 113, 113]} glow={0.8} style={{left: 660, top: 240, width: 470, height: 120, opacity: memoIn}} pad={20}>
+        <div style={{font: `700 19px ${FONT}`, color: '#eef3fb'}}>block audit memo</div>
+        <div style={{font: `500 15px/1.5 ${MONO}`, color: '#ffc2c2', marginTop: 6, wordBreak: 'break-all'}}>DPO1|BLOCK|…|{short(b.bundleHash || '')}|{(b.vetoes || []).join(',')}</div>
+      </Glass>
+      <Glass radius={20} tone={[52, 211, 153]} glow={0.8} style={{left: 660, top: 410, width: 470, height: 120, opacity: memoIn}} pad={20}>
+        <div style={{font: `700 19px ${FONT}`, color: '#eef3fb'}}>settlement memo</div>
+        <div style={{font: `500 15px/1.5 ${MONO}`, color: '#b8f0d6', marginTop: 6, wordBreak: 'break-all'}}>DPO1|SETTLE|…|{short(s.reportHash || '')}</div>
+      </Glass>
+      <Glass radius={24} tone={[37, 99, 235]} glow={1.1} style={{left: 1260, top: 280, width: 560, height: 230, opacity: chainIn, transform: `scale(${0.9 + 0.1 * chainIn})`}} pad={26}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
+          <span style={{width: 44, height: 44, borderRadius: 10, background: '#0052ff', display: 'inline-block'}} />
+          <div style={{font: `750 30px ${FONT}`, color: '#f5f8ff'}}>Base Sepolia</div>
+        </div>
+        <div style={{font: `500 17px/1.6 ${MONO}`, color: '#b9c8de', marginTop: 14}}>chain 84532 · memo as calldata<br />block: {status(b)}<br />settle: {status(s)}</div>
+      </Glass>
+      <Glass radius={22} style={{left: 90, top: 570, width: 1730, height: 350, opacity: ramp(f, sec(4.8), sec(5.2))}} pad={24}>
+        <div style={{font: `600 19px ${MONO}`, color: '#eef3fb'}}><span style={{color: T.ok}}>$</span> curl -sL …/scripts/verify.mjs | node <span style={{color: '#7f8ea5'}}>  # no install, no keys · excerpt</span></div>
+        <div style={{marginTop: 10, display: 'grid', gap: 2}}>
+          {VERIFY_LINES.map((l, i) => <div key={l} style={{font: `500 18px/1.45 ${MONO}`, color: '#cfdaea', opacity: term(i)}}><span style={{color: T.ok}}>{l.slice(0, 1)}</span>{l.slice(1)}</div>)}
+        </div>
+      </Glass>
+    </AbsoluteFill>
+  );
+};
+
 
 // ---------- Scene 5: outro ----------
 
@@ -416,21 +483,22 @@ const Sfx: React.FC<{at: number; src: string; volume: number}> = ({at, src, volu
 );
 
 const Sound: React.FC = () => {
-  const a = sec(SCENES.approve.from), b = sec(SCENES.block.from);
+  const m = sec(SCENES.metagraph.from), a = sec(SCENES.approve.from), k = sec(SCENES.attack.from), n = sec(SCENES.anchor.from);
+  const runA = APPROVE_RUN.at('run') - APPROVE_OFFSET, decA = APPROVE_RUN.at('result') - APPROVE_OFFSET;
   return (
     <>
-      <Audio src={staticFile('audio/bed.wav')} volume={(f) => (voiceAt(f) ? 0.34 : 0.62)} />
+      <Audio src={staticFile('audio/bed.wav')} volume={(f) => (voiceAt(f) ? 0.3 : 0.58)} />
       {VOICE.map((v) => (
         <Sequence key={v.id} from={sec(v.at)} durationInFrames={sec(v.length + 0.5)} layout="none"><Audio src={staticFile(`audio/${v.id}.mp3`)} volume={1} /></Sequence>
       ))}
       <Sfx at={sec(4.85)} src="rise.wav" volume={0.55} />
-      {[7.75, 25.75, 41.75, 55.75].map((s) => <Sfx key={s} at={sec(s)} src="whoosh.wav" volume={0.5} />)}
-      <Sfx at={a + sec(APPROVE_RUN.at('run'))} src="tick.wav" volume={0.5} />
-      {APPROVE_RUN.stages.map((s, i) => <Sfx key={'a' + s.id} at={a + sec(s.at) + i} src="tick.wav" volume={0.38} />)}
-      <Sfx at={a + sec(APPROVE_RUN.decisionAt) + 4} src="approve.wav" volume={0.62} />
-      <Sfx at={b + sec(BLOCK_RUN.at('run'))} src="tick.wav" volume={0.5} />
-      {BLOCK_RUN.stages.map((s, i) => <Sfx key={'b' + s.id} at={b + sec(s.at) + i} src="tick.wav" volume={0.38} />)}
-      <Sfx at={b + sec(BLOCK_RUN.decisionAt)} src="block.wav" volume={0.85} />
+      {[7.75, 22.75, 40.75, 59.75, 70.75].map((s) => <Sfx key={s} at={sec(s)} src="whoosh.wav" volume={0.5} />)}
+      {Object.keys(METAGRAPH.weights).map((_, i) => <Sfx key={'m' + i} at={m + 30 + i * 14} src="tick.wav" volume={0.32} />)}
+      <Sfx at={a + sec(runA)} src="tick.wav" volume={0.5} />
+      <Sfx at={a + sec(decA) + 4} src="approve.wav" volume={0.62} />
+      <Sfx at={k + sec(ATTACK_RUN.at('run'))} src="tick.wav" volume={0.5} />
+      {ATTACK_RUN.data.replay.map((r, i) => <Sfx key={'k' + i} at={k + sec(ATTACK_RUN.at('run') + r.freeze.atMs / 1000)} src="block.wav" volume={i ? 0.5 : 0.85} />)}
+      {[0, 1, 2].map((i) => <Sfx key={'n' + i} at={n + sec(1.2) + i * 6} src="tick.wav" volume={0.35} />)}
       <Sfx at={sec(SCENES.outro.from) + 8} src="approve.wav" volume={0.4} />
     </>
   );
@@ -438,9 +506,9 @@ const Sound: React.FC = () => {
 
 // ---------- Film ----------
 
-const Scene: React.FC<{s: {from: number; to: number}; children: React.ReactNode; fade?: boolean}> = ({s, children}) => {
-  return <Sequence from={sec(s.from)} durationInFrames={sec(s.to - s.from)}><SceneFade len={sec(s.to - s.from)}>{children}</SceneFade></Sequence>;
-};
+const Scene: React.FC<{s: {from: number; to: number}; children: React.ReactNode}> = ({s, children}) => (
+  <Sequence from={sec(s.from)} durationInFrames={sec(s.to - s.from)}><SceneFade len={sec(s.to - s.from)}>{children}</SceneFade></Sequence>
+);
 const SceneFade: React.FC<{len: number; children: React.ReactNode}> = ({len, children}) => {
   const f = useCurrentFrame();
   const o = ramp(f, 0, 14) * (1 - ramp(f, len - 14, len));
@@ -449,15 +517,16 @@ const SceneFade: React.FC<{len: number; children: React.ReactNode}> = ({len, chi
 
 export const Film: React.FC = () => {
   const f = useCurrentFrame();
-  const b = sec(SCENES.block.from);
-  const danger = f >= b && f < sec(SCENES.block.to) ? ramp(f, b + sec(BLOCK_RUN.decisionAt) - 4, b + sec(BLOCK_RUN.decisionAt) + 20) * (1 - ramp(f, sec(SCENES.block.to) - 30, sec(SCENES.block.to))) : 0;
+  const k = sec(SCENES.attack.from), hit = k + sec(ATTACK_RUN.at('freeze1'));
+  const danger = f >= k && f < sec(SCENES.attack.to) ? ramp(f, hit - 4, hit + 20) * (1 - ramp(f, sec(SCENES.attack.to) - 30, sec(SCENES.attack.to))) : 0;
   return (
     <AbsoluteFill style={{fontFamily: FONT, fontVariantLigatures: 'none'}}>
       <Field danger={danger} />
       <Scene s={SCENES.hook}><Hook /></Scene>
+      <Scene s={SCENES.metagraph}><MetagraphScene /></Scene>
       <Scene s={SCENES.approve}><ApproveScene /></Scene>
-      <Scene s={SCENES.block}><BlockScene /></Scene>
-      <Scene s={SCENES.arch}><ArchScene /></Scene>
+      <Scene s={SCENES.attack}><AttackScene /></Scene>
+      <Scene s={SCENES.anchor}><AnchorScene /></Scene>
       <Scene s={SCENES.outro}><Outro /></Scene>
       <Captions />
       <Sound />
