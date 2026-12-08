@@ -3035,6 +3035,8 @@
       }
     }
   ],
-  "txHash": null,
-  "blockNumber": null
+  "txHash": "0x2766a7b65f1ce222da287e8466266f3ccbde18809c3c943f85602378c3804161",
+  "blockNumber": 69191416,
+  "from": "0xb01caea8c6c47bbf4f4b4c5080ca642043359c2e",
+  "txTo": "0xdb9b1e94b5b69df7e401ddbede43491141047db3"
 }

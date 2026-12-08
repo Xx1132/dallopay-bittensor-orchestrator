@@ -1077,6 +1077,8 @@
       }
     ]
   },
-  "txHash": null,
-  "blockNumber": null
+  "txHash": "0xc511b154afaf6814d5dc70a449a927db81fe38b90ec919a634a2c191768b945f",
+  "blockNumber": 69191338,
+  "from": "0xb42f812a44c22cc6b861478900401ee759ebead6",
+  "txTo": "0xdb9b1e94b5b69df7e401ddbede43491141047db3"
 }
