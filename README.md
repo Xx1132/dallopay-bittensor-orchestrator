@@ -252,7 +252,7 @@ The recorded runs keep each stage's true mode, so a fallback stays labelled as a
 
 ## Submission documents
 
-- [docs/demo-video.mp4](docs/demo-video.mp4): 65-second demo film, 1920×1080 at 60 fps, with narration: a real 0.1 USDC DalloPay link approved, an attack invoice blocked, the architecture (how it is made: [video/](video/README.md))
+- [docs/demo-video.mp4](docs/demo-video.mp4): 90-second demo film, 1920×1080 at 60 fps, English narration and subtitles, recorded from the live Worker: six subnets approving a clean invoice and returning x402 requirements, the fail-closed Adversarial Attack Replay (3/3 frozen), a hidden approve() memo blocked, and the hashed audit report (how it is made: [video/demo-90s](video/demo-90s/kit/README.md))
 - [docs/GTM.md](docs/GTM.md): go-to-market summary
 - [docs/DEMO_VIDEO_60s.md](docs/DEMO_VIDEO_60s.md): the 60-second demo video, shot by shot
 - [docs/LIVE_TEST.md](docs/LIVE_TEST.md): the real DalloPay payment-link run

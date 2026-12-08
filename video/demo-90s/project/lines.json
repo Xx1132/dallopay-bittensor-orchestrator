@@ -1,0 +1,7 @@
+[
+ {"id": "n1", "text": "This is DalloPay's settlement orchestrator. Before a stablecoin payment moves, six Bittensor subnets check it in parallel, weighted by live stake read from the Finney metagraph."},
+ {"id": "n2", "text": "A clean vendor invoice. Chutes structures it, Bitsec checks the address and memo, Synth prices the market risk, BitMind the receipt, Desearch the counterparty, and Numinous impersonation. Any stage on a fallback is labelled. All gates pass, and it returns standard x402 payment requirements."},
+ {"id": "n3", "text": "Now the adversarial replay. Three malicious invoices hit all six subnets at once: a poisoned look-alike address, laundering instructions, and a manipulated FX rate. The first subnet that vetoes freezes that settlement on the spot. Bitsec, Desearch, and Synth each stop one. Three out of three frozen, and no payment requirements are issued."},
+ {"id": "n4", "text": "The same fail-closed gate reads the memo of this invoice, finds a hidden ERC-20 approve call, and Bitsec on subnet sixty blocks the settlement."},
+ {"id": "n5", "text": "Every decision ends in an audit report with a SHA-256 hash that anyone can recompute. DalloPay: safe stablecoin settlement, gated by Bittensor."}
+]
