@@ -16,6 +16,8 @@ import { decide, DEFAULT_POLICY } from './policy.js';
 import { buildPaymentRequirements, signTicket, sha256 } from './x402.js';
 import { loggedFetch } from './lib/calllog.js';
 import { reportDigest } from './memo.js';
+import { readMetagraphs } from './lib/metagraph.js';
+import { stakeConsensus } from './consensus.js';
 
 /** DalloPay's live public API: is the settlement asset an open payment rail on dallopay.com right now? */
 export async function dallopayRail({ log, cfg = defaultConfig, fetchImpl, assetId = null } = {}) {
@@ -53,17 +55,17 @@ export async function runSettlement(request, opts = {}) {
   const startedAt = new Date().toISOString();
   const t0 = performance.now();
   // Fail-closed: the first subnet veto freezes the settlement at once; later stages still finish for the audit.
-  const timeline = []; let freeze = null;
+  const timeline = []; let freeze = null; let weights = {};
   const emit = (ev) => {
     const at = Math.round(performance.now() - t0);
-    if (ev.type === 'stage:start') timeline.push({ stage: ev.stage, netuid: ev.netuid, subnet: ev.subnet, startMs: at, doneMs: null, verdict: null });
+    if (ev.type === 'stage:start') timeline.push({ stage: ev.stage, netuid: ev.netuid, subnet: ev.subnet, stakeWeight: weights[ev.netuid] ?? null, startMs: at, doneMs: null, verdict: null });
     if (ev.type === 'stage:done') {
       const row = timeline.find((t) => t.stage === ev.stage && t.doneMs === null);
       const verdict = ev.result.hardBlock ? 'VETO' : ev.result.review ? 'REVIEW' : 'PASS';
       if (row) Object.assign(row, { doneMs: at, verdict, mode: ev.result.mode });
       outerEmit({ ...ev, atMs: at });
       if (verdict === 'VETO' && !freeze) {
-        freeze = { stage: ev.stage, netuid: ev.result.netuid, subnet: ev.result.subnet, reason: ev.result.hardBlock, atMs: at };
+        freeze = { stage: ev.stage, netuid: ev.result.netuid, subnet: ev.result.subnet, stakeWeight: weights[ev.result.netuid] ?? null, reason: ev.result.hardBlock, atMs: at };
         outerEmit({ type: 'freeze', ...freeze });
       }
       return;
@@ -78,6 +80,11 @@ export async function runSettlement(request, opts = {}) {
     .then((c) => { const id = identityCheck(c); const out = { ...c, ...id }; emit({ type: 'chain', chain: out }); return out; });
 
   const railP = dallopayRail({ log, cfg, fetchImpl: opts.fetch }).catch((e) => ({ ok: false, error: e.message }));
+
+  // Live Finney metagraph: each subnet's stake-weighted vote weight, loaded before any subnet votes.
+  const metagraph = await readMetagraphs(Object.values(SUBNETS).map((s) => s.netuid), { log, cfg, fetchImpl: opts.fetch });
+  weights = metagraph.weights || {};
+  emit({ type: 'metagraph', metagraph });
 
   // A DalloPay payment link in the request is read from DalloPay's public API and becomes the invoice.
   const linkId = request.dallopayLink ? findLink(request.dallopayLink) || findLink(`https://dallopay.com/pay/${String(request.dallopayLink).trim()}`) : findLink(request.text);
@@ -118,6 +125,9 @@ export async function runSettlement(request, opts = {}) {
     verdict.reviews.push(`DalloPay api/v1 lists no open payment rail for ${assetId}`);
     if (verdict.decision === 'APPROVE') verdict.decision = 'REVIEW';
   }
+  const consensus = stakeConsensus(stages, metagraph, { blockAt: policy.blockAt });
+  emit({ type: 'consensus', consensus });
+  if (verdict.decision === 'APPROVE' && consensus.decision !== 'APPROVE') { verdict.decision = 'REVIEW'; verdict.reviews.push(consensus.reason); }
 
   const baseReport = {
     runId, startedAt, product: 'DalloPay Decentralized Settlement Risk & Invoice Orchestrator',
@@ -126,6 +136,8 @@ export async function runSettlement(request, opts = {}) {
     subnets: chain.rows, chainBlock: chain.block, chainError: chain.error || null,
     stages,
     freeze, timeline, dallopayRail: rail,
+    metagraph: { block: metagraph.block, blockHash: metagraph.blockHash ?? null, source: metagraph.source ?? null, error: metagraph.error ?? null, weights: metagraph.weights, subnets: metagraph.subnets },
+    consensus,
   };
   // The hash covers the evidence and every call made up to the decision; the SN64 narrative call that follows is kept apart.
   const auditCalls = log.entries.slice();

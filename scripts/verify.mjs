@@ -9,6 +9,8 @@
 //   5. Base Sepolia: the settlement tx and the block audit-log tx carry the frozen memos, succeeded,
 //      and their report hashes recompute from the published records
 //   6. dallopay.com/api/v1 answers live
+//   7. the live Finney metagraph: six stake-weighted vote weights, SubnetTAO re-read from Finney here
+//   8. every subnet call carries an Ed25519 dendrite signature that verifies here
 // Self-contained on purpose (no imports, Node 18+, built-in fetch and Web Crypto): it trusts nothing in this repo,
 // and runs both as a file (ES module) and piped into `node` (CommonJS).
 
@@ -16,7 +18,7 @@ const BASE = (process.env.ORCH_URL || 'https://dallopay-bittensor-orchestrator.n
 const RPC = process.env.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org';
 const DALLOPAY = process.env.DALLOPAY_ORIGIN || 'https://dallopay.com';
 const EXPECT = { 64: 'chutes', 60: 'bitsec', 50: 'synth', 34: ['bitmind', 'yugos'], 22: 'desearch', 6: 'numinous' };
-const HASHED_KEYS = ['runId', 'startedAt', 'product', 'request', 'invoice', 'amountUsd', 'verdict', 'subnets', 'chainBlock', 'chainError', 'stages', 'freeze', 'timeline', 'dallopayRail', 'calls'];
+const HASHED_KEYS = ['runId', 'startedAt', 'product', 'request', 'invoice', 'amountUsd', 'verdict', 'subnets', 'chainBlock', 'chainError', 'stages', 'freeze', 'timeline', 'dallopayRail', 'metagraph', 'consensus', 'calls'];
 
 const sha = async (s) => Buffer.from(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).toString('hex');
 const digest = (r) => sha(JSON.stringify(Object.fromEntries(HASHED_KEYS.map((k) => [k, r[k] === undefined ? null : r[k]]))));
@@ -59,6 +61,12 @@ async function replay(check) {
     check(`  ${a.attack}: settlement frozen by a subnet veto`, rep.verdict?.decision === 'BLOCK' && !!rep.freeze && rep.settlement?.status === 'BLOCKED' && !rep.settlement?.x402,
       rep.freeze ? `SN${rep.freeze.netuid} ${rep.freeze.subnet} at ${rep.freeze.atMs} ms: ${rep.freeze.reason}` : `decision ${rep.verdict?.decision}`);
     check(`  ${a.attack}: report hash recomputed here`, !!rep.reportHash && (await digest(rep)) === rep.reportHash, rep.reportHash);
+    const c = rep.consensus || {};
+    check(`  ${a.attack}: stake-weighted consensus BLOCK, freeze carries the vetoing subnet's stake`, c.decision === 'BLOCK' && typeof rep.freeze?.stakeWeight === 'number' && rep.freeze.stakeWeight === rep.metagraph?.weights?.[rep.freeze.netuid],
+      `veto ${((c.vetoShare || 0) * 100).toFixed(1)}% · SN${rep.freeze?.netuid} weight ${rep.freeze?.stakeWeight}`);
+    const syn = (rep.calls || []).filter((x) => x.synapse);
+    const ok = (await Promise.all(syn.map((x) => verifySyn(x.synapse)))).filter(Boolean).length;
+    check(`  ${a.attack}: Ed25519 dendrite signatures verify`, syn.length > 0 && ok === syn.length, `${ok}/${syn.length} synapses, hotkey ${syn[0]?.synapse.dendrite.hotkey || '—'}`);
   }
 }
 
@@ -94,6 +102,35 @@ async function onchain(check) {
   }
 }
 
+// SubtensorModule.SubnetTAO storage key = twox128("SubtensorModule") ++ twox128("SubnetTAO") ++ netuid (u16 LE).
+const SUBNET_TAO = '0x658faa385070e074c85bf6b568cf05557a57dce016211512d1700561066b85a3';
+const le16 = (n) => (n & 255).toString(16).padStart(2, '0') + (n >> 8).toString(16).padStart(2, '0');
+const u64le = (h) => { const b = Buffer.from(String(h || '').replace(/^0x/, ''), 'hex'); return b.length >= 8 ? Number(b.readBigUInt64LE(0)) : 0; };
+
+async function metagraph(check) {
+  const mg = (await http(`${BASE}/api/metagraph`)).body || {};
+  const uids = Object.keys(EXPECT);
+  const sum = uids.reduce((a, u) => a + (mg.weights?.[u] || 0), 0);
+  check('Finney metagraph read at the finalized head', !!mg.block && uids.every((u) => mg.subnets?.[u]), `block #${mg.block}, ${mg.source || mg.error}`);
+  check('  six stake-weighted vote weights sum to 1', Math.abs(sum - 1) < 0.001, uids.map((u) => `SN${u} ${((mg.weights?.[u] || 0) * 100).toFixed(1)}%`).join(' '));
+  // Read SubnetTAO straight from Finney at the same block and compare with what the server reported.
+  const FINNEY = process.env.FINNEY_RPC_URL || 'https://entrypoint-finney.opentensor.ai:443';
+  const keys = uids.map((u) => SUBNET_TAO + le16(Number(u)));
+  const r = await http(FINNEY, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'state_queryStorageAt', params: [keys, mg.blockHash] }) });
+  const vals = Object.fromEntries(r.body?.result?.[0]?.changes || []);
+  const mine = uids.map((u, i) => u64le(vals[keys[i]]) / 1e9);
+  const same = uids.every((u, i) => Math.abs(mine[i] - (mg.subnets?.[u]?.taoStake ?? -1)) < 1e-6);
+  check('  SubnetTAO re-read from Finney here matches', same, uids.map((u, i) => `SN${u} ${Math.round(mine[i]).toLocaleString('en-US')} τ`).join(' '));
+}
+
+async function verifySyn(s) {
+  try {
+    const msg = `${s.dendrite.nonce}.${s.dendrite.hotkey}.${s.axon.ip}.${s.dendrite.uuid}.${s.computed_body_hash}`;
+    const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(s.dendrite.pubkey, 'hex'), { name: 'Ed25519' }, false, ['verify']);
+    return await globalThis.crypto.subtle.verify({ name: 'Ed25519' }, key, Buffer.from(s.dendrite.signature, 'hex'), new TextEncoder().encode(msg));
+  } catch { return false; }
+}
+
 async function dallopay(check) {
   const r = await http(`${DALLOPAY}/api/v1/assets?operation=payment`);
   const assets = r.body?.data?.assets || [];
@@ -102,7 +139,7 @@ async function dallopay(check) {
 
 (async () => {
   console.log(`${C.b}DalloPay × Bittensor: settlement orchestrator self-check${C.x} ${C.d}(${BASE})${C.x}`);
-  const parts = [['Finney registry', subnets], ['Adversarial Replay', replay], ['Clean settlement', clean], ['Base Sepolia proofs', onchain], ['DalloPay live API', dallopay]];
+  const parts = [['Finney registry', subnets], ['Finney metagraph stake weights', metagraph], ['Adversarial Replay', replay], ['Clean settlement', clean], ['Base Sepolia proofs', onchain], ['DalloPay live API', dallopay]];
   const lines = parts.map(() => []);
   const outs = await Promise.allSettled(parts.map(([, fn], i) => fn(checker(lines[i]))));
   outs.forEach((o, i) => { if (o.status === 'rejected') checker(lines[i])(`${parts[i][0]} could not run`, false, String(o.reason?.message || o.reason)); });

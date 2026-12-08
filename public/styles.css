@@ -123,7 +123,7 @@ button.danger:disabled { opacity: .6; cursor: progress; }
 .atk.frozen { border-color: #6b1d1f; }
 .atk h3 { margin: 0 0 2px; font-size: 14px; } .atk .st { font: 600 11px var(--mono); color: var(--muted); }
 .atk.frozen .st { color: var(--red); }
-.lane { display: grid; grid-template-columns: 92px 1fr 56px; gap: 8px; align-items: center; margin-top: 6px; font: 11px var(--mono); }
+.lane { display: grid; grid-template-columns: 104px 1fr 56px; gap: 8px; align-items: center; margin-top: 6px; font: 11px var(--mono); }
 .lane .nm { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .track { position: relative; height: 14px; background: #0f151d; border-radius: 4px; overflow: hidden; }
 .track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--blue); opacity: .55; }
@@ -137,3 +137,23 @@ button.danger:disabled { opacity: .6; cursor: progress; }
 .legend2 i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .attack-proof { margin-top: 12px; font-size: 12px; color: var(--muted); } .attack-proof a { color: var(--blue); }
 @media (prefers-reduced-motion: reduce) { .track i { transition: none !important; } }
+
+/* Metagraph stake weights */
+.mg { margin: 16px 24px 0; }
+.mg-block { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.mg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+@media (max-width: 1100px) { .mg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .mg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mgc { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.mgc .uid { font: 700 12px var(--mono); color: var(--teal); } .mgc .nm { font-weight: 700; }
+.mgc .w { font: 800 22px var(--mono); margin: 4px 0 2px; } .mgc .k { color: var(--muted); font: 11px var(--mono); line-height: 1.6; }
+.wbar { height: 6px; background: #0f151d; border-radius: 3px; overflow: hidden; margin: 4px 0 6px; } .wbar i { display: block; height: 100%; background: var(--teal); border-radius: 3px; transition: width .6s ease; }
+.mgc.skeleton .w, .mgc.skeleton .k { color: transparent; background: linear-gradient(90deg, #17202b, #1d2836, #17202b); border-radius: 4px; }
+/* Stake-weighted consensus tally */
+.consensus { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: -4px 0 14px; background: var(--panel-2); }
+.consensus .hd { display: flex; justify-content: space-between; gap: 8px; font: 12px var(--mono); color: var(--muted); flex-wrap: wrap; }
+.tally { position: relative; display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 8px 0 6px; background: #0f151d; }
+.tally i { display: block; height: 100%; } .tally .q { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); left: 66.67%; }
+.votes { display: flex; flex-wrap: wrap; gap: 6px; font: 11px var(--mono); }
+.vote { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); } .vote.APPROVE { color: var(--green); } .vote.REVIEW { color: var(--amber); } .vote.VETO { color: var(--red); border-color: #6b1d1f; } .vote.ABSTAIN { color: var(--muted); }
+td.syn { font: 11px var(--mono); white-space: nowrap; } td.syn .ok { color: var(--green); } td.syn .to { color: var(--amber); }

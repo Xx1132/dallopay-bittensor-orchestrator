@@ -13,6 +13,21 @@ import { quotedRate, fxDeviation } from '../src/subnets/sn50-synth.js';
 import { amlIndicators } from '../src/subnets/sn22-desearch.js';
 import { poisoningCheck } from '../src/subnets/sn60-bitsec.js';
 import { readFileSync } from 'node:fs';
+import { metagraphKey, ITEMS as MG_ITEMS, _resetMetagraphCache } from '../src/lib/metagraph.js';
+
+// A small fake metagraph: 4 UIDs per subnet, 2 permitted validators, TAO stake per subnet.
+const MG_TAO = { 64: 188000, 60: 5000, 50: 12500, 34: 34000, 22: 7000, 6: 6800 };
+const hexLE = (n, bytes) => { let h = ''; let v = BigInt(n); for (let i = 0; i < bytes; i++) { h += (v & 255n).toString(16).padStart(2, '0'); v >>= 8n; } return h; };
+const vecHex = (xs, bytes) => '0x' + (xs.length * 4).toString(16).padStart(2, '0') + xs.map((x) => hexLE(x, bytes)).join('');
+function fakeMetagraphChanges(keys) {
+  const out = [];
+  for (const k of keys) for (const n of Object.keys(MG_TAO)) for (const item of MG_ITEMS) if (metagraphKey(item, Number(n)) === k) {
+    const v = { SubnetTAO: '0x' + hexLE(MG_TAO[n] * 1e9, 8), ValidatorPermit: vecHex([1, 1, 0, 0], 1), Active: vecHex([1, 1, 1, 1], 1), StakeWeight: vecHex([40000, 20000, 0, 0], 2),
+      ValidatorTrust: vecHex([65535, 60000, 0, 0], 2), Consensus: vecHex([0, 0, 30000, 30000], 2), Incentive: vecHex([0, 0, 40000, 20000], 2), LastUpdate: vecHex([1000, 1000, 990, 990], 8), Tempo: '0x6801' }[item];
+    out.push([k, v]);
+  }
+  return out;
+}
 import { createApp } from '../src/server.js';
 import { matchEntity } from '../src/subnets/sn6-numinous.js';
 import { annualisedVol, _resetRealizedCache } from '../src/subnets/sn50-realized.js';
@@ -56,7 +71,13 @@ function fakeFetch(over = {}) {
     if (over[u.host]) return over[u.host](u, body, init);
     switch (u.host) {
       case 'entrypoint-finney.opentensor.ai:443':
-      case 'entrypoint-finney.opentensor.ai': return json({ jsonrpc: '2.0', id: 1, error: { message: 'offline test: chain not faked' } });
+      case 'entrypoint-finney.opentensor.ai':
+        if (over.finneyDown) return json({ jsonrpc: '2.0', id: 1, error: { message: 'offline test: Finney down' } });
+        // Only the metagraph read is faked (it pins the finalized head); the identity registry check stays offline.
+        if (body.method === 'chain_getFinalizedHead') return json({ jsonrpc: '2.0', id: 1, result: '0x' + 'ab'.repeat(32) });
+        if (body.method === 'chain_getHeader' && body.params?.[0]) return json({ jsonrpc: '2.0', id: 1, result: { number: '0x3e8' } });
+        if (body.method === 'state_queryStorageAt' && body.params?.[1]) return json({ jsonrpc: '2.0', id: 1, result: [{ block: body.params[1], changes: fakeMetagraphChanges(body.params[0]) }] });
+        return json({ jsonrpc: '2.0', id: 1, error: { message: 'offline test: chain not faked' } });
       case 'llm.chutes.ai': {
         const isInvoice = !!body.response_format;
         const content = isInvoice
@@ -100,7 +121,7 @@ test('keccak256 and EIP-55 match known vectors', () => {
 });
 
 test('six distinct subnets each run their own stage, live, with logged latency', async () => {
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const fetch = fakeFetch();
   const r = await runSettlement({ text: clean.text, evidenceImage: clean.evidenceImage }, { cfg: cfgWith(), fetch });
   assert.deepEqual(r.stages.map((s) => s.netuid), [64, 60, 50, 34, 22, 6]);
@@ -294,14 +315,14 @@ test('DalloPay link: the public view becomes the invoice, no LLM call, gates app
 test('SN50: with the spot feed down an ETH invoice is valued from the SN50 path, and an unknown value is held', async () => {
   const fx = SCENARIOS.find((s) => s.id === 'fx-volatile');
   const down = { 'api.coingecko.com': () => json({ status: { error_code: 429 } }, 429) };
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const r = await runSettlement({ text: fx.text, settlementHorizonHours: 72 }, { cfg: cfgWith({ ...KEYS, chutes: '' }), fetch: fakeFetch(down) });
   const C = r.stages.find((s) => s.stage === 'C');
   assert.ok(Math.abs(C.output.amountUsd - 4.2 * PATH[PATH.length - 1]) < 1, `amountUsd ${C.output.amountUsd}`);
   assert.ok(C.signals.some((s) => /SN50 realized path's last ETH price/.test(s)));
   assert.notEqual(r.verdict.decision, 'APPROVE');
 
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const noSynth = { ...down, 'api.synthdata.co': () => json({ message: 'down' }, 503) };
   const u = await runSettlement({ text: fx.text, settlementHorizonHours: 72 }, { cfg: cfgWith({ ...KEYS, chutes: '' }), fetch: fakeFetch(noSynth) });
   assert.equal(u.verdict.decision, 'REVIEW');
@@ -325,7 +346,7 @@ test('DalloPay link: a lower-cased address from the API gets its EIP-55 form', (
 const noLlm = () => cfgWith({ ...KEYS, chutes: '' }); // the regex parser reads the attack text as written
 
 test('Adversarial Replay: each attack is frozen by the subnet that catches it, before the run ends', async () => {
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const runs = await Promise.all(ADVERSARIAL.map(async (a) => {
     const events = [];
     const r = await runSettlement({ text: a.text }, { cfg: noLlm(), fetch: fakeFetch(), emit: (e) => events.push(e) });
@@ -361,7 +382,7 @@ test('attack detectors: poisoned look-alike address, AML layering language, a ma
 });
 
 test('report hash: recomputable from the returned report; the SN64 narrative call is kept outside it', async () => {
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const r = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch() });
   const wire = JSON.parse(JSON.stringify(r));
   assert.equal(reportDigest(wire), r.reportHash);
@@ -371,7 +392,7 @@ test('report hash: recomputable from the returned report; the SN64 narrative cal
 });
 
 test('DalloPay api/v1: an open base:usdc rail lets a clean invoice settle; a closed rail holds it', async () => {
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const open = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch() });
   assert.equal(open.dallopayRail.ok, true); assert.equal(open.dallopayRail.available, true); assert.equal(open.verdict.decision, 'APPROVE');
   const closed = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch({ rail: [{ assetId: 'base:usdc', available: false }] }) });
@@ -399,7 +420,7 @@ test('verify.mjs hashes the same bytes as the server (its copy of the hashed key
 });
 
 test('SN50 FX check: with CoinGecko refusing (as it does a Worker), the Coinbase spot still blocks a manipulated rate', async () => {
-  _resetRealizedCache();
+  _resetRealizedCache(); _resetMetagraphCache();
   const fx = ADVERSARIAL.find((a) => a.attack === 'fx-manipulation');
   const fetch = fakeFetch({
     'api.coingecko.com': () => json({ status: { error_code: 429 } }, 429),
@@ -408,5 +429,99 @@ test('SN50 FX check: with CoinGecko refusing (as it does a Worker), the Coinbase
   const r = await runSettlement({ text: fx.text }, { cfg: noLlm(), fetch });
   assert.equal(r.verdict.decision, 'BLOCK');
   assert.equal(r.freeze.stage, 'C');
-  assert.match(r.freeze.reason, /vs spot \$1440\.10/);
+  assert.match(r.freeze.reason, /vs median of Coinbase \$1440\.10/);
+  assert.ok(r.stages.find((s) => s.stage === 'C').output.priceAxons.dropped.some((a) => a.source === 'CoinGecko'), 'the refusing feed is filtered out, not trusted');
+});
+
+// ── Bittensor protocol core: metagraph, stake-weighted consensus, dendrite/synapse ──
+import { summarise, voteWeights, decode as mgDecode } from '../src/lib/metagraph.js';
+import { stakeConsensus, voteOf, QUORUM } from '../src/consensus.js';
+import { signSynapse, completeSynapse, verifySynapse, filterAxons, synapseMessage } from '../src/lib/dendrite.js';
+import { ss58, blake2b } from '../src/lib/ss58.js';
+import { sha3_256 } from '../src/lib/keccak.js';
+import { createHash } from 'node:crypto';
+
+test('hashes and addresses match their references: SHA3-256, BLAKE2b-512, SS58 (Alice)', () => {
+  for (const s of ['', 'abc', 'x'.repeat(300)]) {
+    assert.equal(sha3_256(s), createHash('sha3-256').update(s).digest('hex'));
+    assert.equal(Buffer.from(blake2b(s)).toString('hex'), createHash('blake2b512').update(s).digest('hex'));
+  }
+  assert.equal(ss58(Buffer.from('d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d', 'hex')), '5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY');
+});
+
+test('metagraph: SCALE vectors decode; inactive, stake-less and stale validators are filtered before averaging', () => {
+  assert.deepEqual(mgDecode.u16s('0x0c01000200ffff'), [1, 2, 65535]);
+  assert.deepEqual(mgDecode.bools('0x0c010001'), [true, false, true]);
+  const hex = (xs, b) => '0x' + (xs.length * 4).toString(16).padStart(2, '0') + xs.map((x) => { let h = ''; let v = BigInt(x); for (let i = 0; i < b; i++) { h += (v & 255n).toString(16).padStart(2, '0'); v >>= 8n; } return h; }).join('');
+  const s = summarise({
+    SubnetTAO: '0x' + (1000n * 10n ** 9n).toString(16).padStart(16, '0').match(/../g).reverse().join(''),
+    ValidatorPermit: hex([1, 1, 1, 1, 0], 1), Active: hex([1, 1, 0, 1, 1], 1), StakeWeight: hex([30000, 10000, 20000, 0, 0], 2),
+    ValidatorTrust: hex([65535, 32768, 65535, 65535, 0], 2), Consensus: hex([0, 0, 0, 0, 0], 2), Incentive: hex([0, 0, 0, 0, 9], 2),
+    LastUpdate: hex([9000, 7000, 9000, 9000, 9000], 8), Tempo: '0x6801',
+  }, 9100);
+  assert.equal(s.taoStake, 1000);
+  assert.equal(s.validators, 1, 'uid 1 is stale (2100 blocks > 3 tempos), uid 2 inactive, uid 3 has no stake');
+  assert.deepEqual(s.filteredValidators, { inactive: 1, noStake: 1, stale: 1 });
+  assert.equal(s.stakeWeightedVtrust, 1);
+  const w = voteWeights({ 64: { taoStake: 300, stakeWeightedVtrust: 1 }, 60: { taoStake: 100, stakeWeightedVtrust: 0.5 } });
+  assert.deepEqual(w, { 60: 0.1429, 64: 0.8571 });
+});
+
+test('stake-weighted consensus: a minority veto still freezes; approval needs a 2/3 stake supermajority; no weights holds', () => {
+  const st = (stage, netuid, o = {}) => ({ stage, netuid, subnet: `S${netuid}`, mode: 'live', risk: 0.1, hardBlock: null, review: null, ...o });
+  const mg = { block: 1, weights: { 64: 0.7, 60: 0.02, 50: 0.05, 34: 0.13, 22: 0.05, 6: 0.05 } };
+  const clean = [st('A', 64), st('B', 60), st('C', 50), st('D', 34, { mode: 'not-applicable' }), st('E', 22), st('F', 6)];
+  assert.equal(stakeConsensus(clean, mg).decision, 'APPROVE');
+  const veto = clean.map((s) => (s.stage === 'B' ? { ...s, hardBlock: 'address poisoning' } : s));
+  const v = stakeConsensus(veto, mg);
+  assert.equal(v.decision, 'BLOCK'); assert.match(v.reason, /SN60 S60 \(2\.0% of stake\)/);
+  const heavyReview = clean.map((s) => (s.stage === 'A' ? { ...s, review: 'unclear invoice' } : s));
+  const h = stakeConsensus(heavyReview, mg);
+  assert.equal(h.decision, 'REVIEW'); assert.ok(h.approveShare < QUORUM);
+  assert.equal(stakeConsensus(clean, { error: 'rpc down', weights: {} }).decision, 'REVIEW');
+  assert.equal(voteOf(st('C', 50, { risk: 0.6 })), 'REVIEW');
+});
+
+test('every subnet call is a signed synapse; the signature verifies with the carried key and breaks on tampering', async () => {
+  _resetRealizedCache(); _resetMetagraphCache();
+  const r = await runSettlement({ text: clean.text, evidenceImage: clean.evidenceImage }, { cfg: cfgWith(), fetch: fakeFetch() });
+  const syn = r.calls.filter((c) => c.synapse).map((c) => c.synapse);
+  assert.ok(syn.length >= 6);
+  assert.deepEqual([...new Set(syn.map((s) => s.axon.netuid))].sort((a, b) => a - b), [6, 22, 34, 50, 60, 64]);
+  for (const s of syn) {
+    assert.ok(await verifySynapse(s), s.name);
+    assert.match(s.dendrite.hotkey, /^5[1-9A-HJ-NP-Za-km-z]{47}$/);
+    assert.match(s.computed_body_hash, /^[0-9a-f]{64}$/);
+    assert.equal(typeof s.axon.status_code, 'number');
+  }
+  assert.ok(!(await verifySynapse({ ...syn[0], computed_body_hash: '00'.repeat(32) })), 'a changed body hash fails');
+  assert.ok(!/bearer|authorization|apikey/i.test(JSON.stringify(r.calls)), 'no key material in the envelopes');
+  const s = await signSynapse({ name: 'T.x', endpoint: 'h/p', timeoutMs: 1000, netuid: 1 });
+  assert.equal(completeSynapse(s, { status: 0, latencyMs: 1200, timedOut: true }).axon.status_code, 408);
+  assert.ok(synapseMessage(s).endsWith(`.h.${s.dendrite.uuid}.${s.computed_body_hash}`));
+});
+
+test('axon filter: timeouts, failures and outliers are dropped before the median', () => {
+  const f = filterAxons([
+    { source: 'a', ok: true, value: 1440, latencyMs: 100 }, { source: 'b', ok: true, value: 1441, latencyMs: 120 },
+    { source: 'c', ok: true, value: 1704, latencyMs: 0 }, { source: 'd', ok: true, value: 1439, latencyMs: 9000 }, { source: 'e', ok: false, error: 'HTTP 429', latencyMs: 50 },
+  ], { timeoutMs: 6000 });
+  assert.deepEqual(f.kept.map((a) => a.source), ['a', 'b']);
+  assert.deepEqual(f.dropped.map((a) => a.source).sort(), ['c', 'd', 'e']);
+  assert.equal(f.median, 1440.5);
+});
+
+test('freeze records the vetoing subnet\'s live stake weight; the report carries metagraph and consensus inside the hash', async () => {
+  _resetRealizedCache(); _resetMetagraphCache();
+  const a = ADVERSARIAL.find((x) => x.attack === 'phishing');
+  const r = await runSettlement({ text: a.text }, { cfg: noLlm(), fetch: fakeFetch() });
+  assert.equal(r.freeze.netuid, 60);
+  assert.equal(r.freeze.stakeWeight, r.metagraph.weights[60]);
+  assert.ok(r.freeze.stakeWeight > 0);
+  assert.equal(r.consensus.decision, 'BLOCK');
+  assert.equal(reportDigest(JSON.parse(JSON.stringify(r))), r.reportHash);
+  assert.notEqual(reportDigest({ ...r, consensus: { ...r.consensus, decision: 'APPROVE' } }), r.reportHash);
+  _resetMetagraphCache();
+  const down = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch({ finneyDown: true }) });
+  assert.equal(down.verdict.decision, 'REVIEW', 'no stake weights, no consensus: held');
 });

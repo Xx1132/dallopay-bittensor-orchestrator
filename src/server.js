@@ -10,6 +10,8 @@ import { verifyTicket } from './x402.js';
 import { SCENARIOS, ADVERSARIAL } from './scenarios.js';
 import { PROOFS } from './proofs.js';
 import { anchorHtml } from './anchor.js';
+import { readMetagraphs } from './lib/metagraph.js';
+import { dendriteKey } from './lib/dendrite.js';
 import { warmRealized } from './subnets/sn50-realized.js';
 import { CallLog } from './lib/calllog.js';
 
@@ -66,6 +68,8 @@ export function createApp() {
       if (req.method === 'GET' && url.pathname === '/api/scenarios') return send(res, 200, SCENARIOS);
       if (req.method === 'GET' && url.pathname === '/api/adversarial') return send(res, 200, ADVERSARIAL);
       if (req.method === 'GET' && url.pathname === '/api/proofs') return send(res, 200, PROOFS);
+      if (req.method === 'GET' && url.pathname === '/api/metagraph') { const mg = await readMetagraphs(Object.values(SUBNETS).map((s) => s.netuid), { log: new CallLog(), cfg: config, force: url.searchParams.has('refresh') }); return send(res, 200, mg); }
+      if (req.method === 'GET' && url.pathname === '/api/dendrite') { const k = await dendriteKey(); return send(res, 200, { hotkey: k.hotkey, pubkey: k.pubkey, scheme: 'Ed25519', persistent: k.persistent, message: '{nonce}.{dendrite.hotkey}.{axon}.{uuid}.{computed_body_hash}' }); }
       if (req.method === 'GET' && url.pathname === '/api/dallopay') return send(res, 200, await dallopayRail({ log: new CallLog(), cfg: config, assetId: 'base:usdc' }));
       if (req.method === 'GET' && url.pathname === '/anchor') return send(res, 200, anchorHtml(PROOFS), { 'content-type': 'text/html; charset=utf-8' });
       if (req.method === 'POST' && (url.pathname === '/api/settle' || url.pathname === '/api/settle/stream')) {

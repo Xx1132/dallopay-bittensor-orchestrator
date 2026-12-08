@@ -7,6 +7,7 @@
 import { loggedFetch } from '../lib/calllog.js';
 import { runStage, meta } from './stage.js';
 import { realizedVolatility } from './sn50-realized.js';
+import { filterAxons } from '../lib/dendrite.js';
 
 export const STABLE_IDS = { USDC: 'usd-coin', USDT: 'tether', DAI: 'dai', PYUSD: 'paypal-usd', EURC: 'euro-coin' };
 const USD_STABLES = ['USDC', 'USDT', 'DAI', 'PYUSD'];
@@ -56,6 +57,23 @@ async function spot(ctx, invoice) {
   if (r.ok && r.data && Object.keys(r.data).length) return r.data;
   // CoinGecko often refuses shared cloud IPs (e.g. a Worker): read the USD spot from Coinbase instead.
   return coinbaseSpot(ctx, [...ids]);
+}
+
+/** Ask the price sources in parallel and filter their answers like a validator filters axons. */
+export async function priceAxons(ctx, asset, sn50Price = null) {
+  const id = VOLATILE[asset]; const timeoutMs = Math.min(ctx.cfg.stageTimeoutMs, 6000);
+  const ask = async (source, url, read) => {
+    const r = await loggedFetch(ctx.log, { stage: 'C', subnet: `price axon (${source})`, netuid: null, mode: 'live', call: `${asset}/USD` }, url, {}, timeoutMs, ctx.fetch);
+    return { source, ok: r.ok, value: r.ok ? Number(read(r.data)) : NaN, latencyMs: r.latencyMs, timedOut: r.timedOut, error: r.error };
+  };
+  const answers = await Promise.all([
+    ask('CoinGecko', `${ctx.cfg.marketDataUrl}?ids=${id}&vs_currencies=usd`, (d) => d?.[id]?.usd),
+    ask('Coinbase', `https://api.coinbase.com/v2/prices/${COINBASE[id] || asset}-USD/spot`, (d) => d?.data?.amount),
+  ]);
+  // A realized path is the price SN50 validators last scored. Older than a day it is a stale answer, dropped like a stale axon.
+  const ageH = ctx.sn50RealizedAgeHours;
+  if (sn50Price) answers.push({ source: 'SN50 realized path', ok: true, value: sn50Price, latencyMs: 0, stale: ageH != null && ageH > 24 ? `${Math.round(ageH)} h old` : null });
+  return filterAxons(answers, { timeoutMs });
 }
 
 const COINBASE = { 'usd-coin': 'USDC', tether: 'USDT', dai: 'DAI', 'paypal-usd': 'PYUSD', 'euro-coin': 'EURC', ethereum: 'ETH', bitcoin: 'BTC', solana: 'SOL', bittensor: 'TAO' };
@@ -123,8 +141,13 @@ export function runMarketStage(ctx, invoice) {
     // A rate written into the invoice ("1 ETH = 9,800 USDC") is checked against the market, never trusted.
     const quoted = quotedRate(ctx.request?.text);
     if (quoted) {
-      const ref = px?.[VOLATILE[quoted.asset]]?.usd ?? (quoted.asset === invoice.invoice_currency ? sn50Price : null);
-      const refSource = px?.[VOLATILE[quoted.asset]]?.usd ? 'spot' : 'SN50 realized path';
+      // The reference price is a filtered consensus of three price "axons": two spot feeds and SN50's realized path.
+      // Timeouts, failures and outliers (e.g. a realized path from days ago) are dropped before the median is taken.
+      const axons = await priceAxons(ctx, quoted.asset, quoted.asset === invoice.invoice_currency ? sn50Price : null);
+      const ref = axons.median;
+      const refSource = axons.kept.length ? `median of ${axons.kept.map((a) => a.source).join(' + ')}` : 'no price';
+      r.signals.push(`price axons: kept ${axons.kept.map((a) => `${a.source} $${a.value.toFixed(2)}`).join(', ') || 'none'}${axons.dropped.length ? `; dropped ${axons.dropped.map((a) => `${a.source} (${a.reason})`).join(', ')}` : ''}`);
+      r.priceAxons = { kept: axons.kept, dropped: axons.dropped, median: ref };
       const fx = fxDeviation(quoted, ref);
       r.signals.unshift(fx.signal(refSource));
       if (fx.severity === 'block') { r.hardBlock = r.hardBlock || `invoice FX rate manipulated: ${fx.text(refSource)}`; r.risk = 1; }
@@ -133,7 +156,7 @@ export function runMarketStage(ctx, invoice) {
     }
     return { ...r, amountUsd, pegPrice };
   };
-  const output = (r, extra) => ({ amountUsd: r.amountUsd == null ? null : Math.round(r.amountUsd * 100) / 100, pegPrice: r.pegPrice, adverseMove: r.move, horizonH, quotedRate: r.quotedRate ?? null, ...extra });
+  const output = (r, extra) => ({ amountUsd: r.amountUsd == null ? null : Math.round(r.amountUsd * 100) / 100, pegPrice: r.pegPrice, adverseMove: r.move, horizonH, quotedRate: r.quotedRate ?? null, priceAxons: r.priceAxons ?? null, ...extra });
 
   return runStage(ctx, 'C', {
     hasKey: true, // the SN50 leaderboard is keyless; forecast percentiles need SYNTH_API_KEY
@@ -158,6 +181,7 @@ export function runMarketStage(ctx, invoice) {
       const regimeAsset = asset && SYNTH_ASSETS.includes(asset) ? asset : 'ETH';
       const realized = await realizedVolatility(ctx, regimeAsset).catch(() => null);
       if (realized && asset === regimeAsset && !forecast) { vol = realized.vol; volSource = `SN50 realized path (${asset}, 24h from ${realized.startTime})`; }
+      ctx.sn50RealizedAgeHours = realized?.ageHours ?? null;
       const r = await evaluate(vol, realized && asset === regimeAsset ? realized.lastPrice : null);
       // SN50 trust weighting: stale network scoring inflates uncertainty on volatile legs.
       if (r.move && staleH > 48) r.risk = Math.min(1, r.risk * 1.15);

@@ -4,14 +4,14 @@
   "chainId": 84532,
   "to": "0x70178C32e84A29BbA0f28b937cB1c000be97C882",
   "valueWei": "1000000000000",
-  "memo": "DPO1|SETTLE|00e21a2b-803f-40c6-9fc4-fee68a119fd4|0cd3f1b6353b897894291010c1a4ae2ad9b4504e4ba6c60516c9a4e3a8234661",
-  "data": "0x44504f317c534554544c457c30306532316132622d383033662d343063362d396663342d6665653638613131396664347c30636433663162363335336238393738393432393130313063316134616532616439623435303465346261366336303531366339613465336138323334363631",
-  "reportHash": "0cd3f1b6353b897894291010c1a4ae2ad9b4504e4ba6c60516c9a4e3a8234661",
+  "memo": "DPO1|SETTLE|a9fe1d88-f4f8-46be-823f-b35dd5bbd9d9|a0326bcd515fa8c435782915d2e0f44b9aaeb66816697a6df25d3237e7c5313b",
+  "data": "0x44504f317c534554544c457c61396665316438382d663466382d343662652d383233662d6233356464356262643964397c61303332366263643531356661386334333537383239313564326530663434623961616562363638313636393761366466323564333233376537633533313362",
+  "reportHash": "a0326bcd515fa8c435782915d2e0f44b9aaeb66816697a6df25d3237e7c5313b",
   "decision": "APPROVE",
-  "finneyBlock": 9675963,
+  "finneyBlock": 9676072,
   "report": {
-    "runId": "00e21a2b-803f-40c6-9fc4-fee68a119fd4",
-    "startedAt": "2026-12-08T07:42:44.497Z",
+    "runId": "a9fe1d88-f4f8-46be-823f-b35dd5bbd9d9",
+    "startedAt": "2026-12-08T08:04:28.378Z",
     "product": "DalloPay Decentralized Settlement Risk & Invoice Orchestrator",
     "request": {
       "text": "Pay Nimbus Design Studio 1,250 USDC on base to 0x70178C32e84A29BbA0f28b937cB1c000be97C882 for invoice INV-2026-1207 (brand refresh, 2 rounds). Due 2026-12-20. memo: INV-2026-1207 brand refresh",
@@ -122,7 +122,7 @@
         "match": true
       }
     ],
-    "chainBlock": 9675963,
+    "chainBlock": 9676072,
     "chainError": null,
     "stages": [
       {
@@ -191,7 +191,7 @@
             "vulnerabilities": null
           }
         },
-        "latencyMs": 640
+        "latencyMs": 638
       },
       {
         "stage": "C",
@@ -216,6 +216,7 @@
           "adverseMove": 0,
           "horizonH": 24,
           "quotedRate": null,
+          "priceAxons": null,
           "volSource": "n/a",
           "forecast": null,
           "regime": "normal",
@@ -223,23 +224,23 @@
             "topForecasters": [
               {
                 "uid": 255,
-                "rewards": 4.975333
+                "rewards": 4.9684215
               },
               {
                 "uid": 205,
-                "rewards": 4.9590683
+                "rewards": 4.9520416
               },
               {
                 "uid": 121,
-                "rewards": 4.900003
+                "rewards": 4.8932734
               },
               {
                 "uid": 13,
-                "rewards": 4.815433
+                "rewards": 4.8087807
               },
               {
                 "uid": 86,
-                "rewards": 4.806677
+                "rewards": 4.800041
               }
             ],
             "scoredAt": "2026-11-27T08:06:00Z",
@@ -254,7 +255,7 @@
             }
           }
         },
-        "latencyMs": 1577
+        "latencyMs": 1710
       },
       {
         "stage": "D",
@@ -296,7 +297,7 @@
           "aml": [],
           "source": "local deny-list + AML indicators (fallback)"
         },
-        "latencyMs": 810
+        "latencyMs": 315
       },
       {
         "stage": "F",
@@ -316,7 +317,7 @@
           "match": null,
           "source": "SN6 Numinous DKG"
         },
-        "latencyMs": 1404
+        "latencyMs": 1430
       }
     ],
     "freeze": null,
@@ -325,8 +326,9 @@
         "stage": "A",
         "netuid": 64,
         "subnet": "Chutes",
-        "startMs": 53,
-        "doneMs": 336,
+        "stakeWeight": 0.7417,
+        "startMs": 2233,
+        "doneMs": 2517,
         "verdict": "PASS",
         "mode": "fallback"
       },
@@ -334,8 +336,9 @@
         "stage": "C",
         "netuid": 50,
         "subnet": "Synth",
-        "startMs": 337,
-        "doneMs": 1913,
+        "stakeWeight": 0.0494,
+        "startMs": 2518,
+        "doneMs": 4228,
         "verdict": "PASS",
         "mode": "live"
       },
@@ -343,8 +346,9 @@
         "stage": "B",
         "netuid": 60,
         "subnet": "Bitsec",
-        "startMs": 338,
-        "doneMs": 978,
+        "stakeWeight": 0.0196,
+        "startMs": 2518,
+        "doneMs": 3156,
         "verdict": "PASS",
         "mode": "partial-live"
       },
@@ -352,8 +356,9 @@
         "stage": "E",
         "netuid": 22,
         "subnet": "Desearch",
-        "startMs": 342,
-        "doneMs": 1151,
+        "stakeWeight": 0.0276,
+        "startMs": 2521,
+        "doneMs": 2836,
         "verdict": "PASS",
         "mode": "fallback"
       },
@@ -361,8 +366,9 @@
         "stage": "F",
         "netuid": 6,
         "subnet": "Numinous",
-        "startMs": 342,
-        "doneMs": 1746,
+        "stakeWeight": 0.0268,
+        "startMs": 2521,
+        "doneMs": 3951,
         "verdict": "PASS",
         "mode": "live"
       },
@@ -370,8 +376,9 @@
         "stage": "D",
         "netuid": 34,
         "subnet": "BitMind",
-        "startMs": 1913,
-        "doneMs": 1914,
+        "stakeWeight": 0.1349,
+        "startMs": 4228,
+        "doneMs": 4228,
         "verdict": "PASS",
         "mode": "not-applicable"
       }
@@ -380,7 +387,7 @@
       "ok": true,
       "endpoint": "dallopay.com/api/v1/assets",
       "status": 200,
-      "latencyMs": 897,
+      "latencyMs": 1721,
       "error": null,
       "apiVersion": "1",
       "assetCount": 17,
@@ -390,51 +397,314 @@
       "assetId": "base:usdc",
       "available": true
     },
+    "metagraph": {
+      "block": 9676070,
+      "blockHash": "0x4bde4641488401665b6147b7ad46b7e3da66868572387b138417d3951bd0abe8",
+      "source": "SubtensorModule storage @ finalized head",
+      "error": null,
+      "weights": {
+        "6": 0.0268,
+        "22": 0.0276,
+        "34": 0.1349,
+        "50": 0.0494,
+        "60": 0.0196,
+        "64": 0.7417
+      },
+      "subnets": {
+        "6": {
+          "taoStake": 6788.205869219,
+          "uids": 256,
+          "tempo": 360,
+          "validators": 10,
+          "filteredValidators": {
+            "inactive": 13,
+            "noStake": 0,
+            "stale": 0
+          },
+          "stakeWeightedVtrust": 1,
+          "topValidators": [
+            {
+              "uid": 114,
+              "stakeWeight": 0.3377,
+              "vtrust": 1,
+              "lastUpdateAge": 11
+            },
+            {
+              "uid": 33,
+              "stakeWeight": 0.2996,
+              "vtrust": 1,
+              "lastUpdateAge": 8
+            },
+            {
+              "uid": 236,
+              "stakeWeight": 0.2348,
+              "vtrust": 1,
+              "lastUpdateAge": 284
+            }
+          ],
+          "minersWithIncentive": 157,
+          "topMinerIncentive": 0.0956
+        },
+        "22": {
+          "taoStake": 7017.254024551,
+          "uids": 256,
+          "tempo": 360,
+          "validators": 8,
+          "filteredValidators": {
+            "inactive": 1,
+            "noStake": 0,
+            "stale": 0
+          },
+          "stakeWeightedVtrust": 0.9991,
+          "topValidators": [
+            {
+              "uid": 58,
+              "stakeWeight": 0.6374,
+              "vtrust": 1,
+              "lastUpdateAge": 283
+            },
+            {
+              "uid": 131,
+              "stakeWeight": 0.2718,
+              "vtrust": 1,
+              "lastUpdateAge": 302
+            },
+            {
+              "uid": 10,
+              "stakeWeight": 0.0681,
+              "vtrust": 0.9908,
+              "lastUpdateAge": 252
+            }
+          ],
+          "minersWithIncentive": 242,
+          "topMinerIncentive": 0.3031
+        },
+        "34": {
+          "taoStake": 34207.423242224,
+          "uids": 256,
+          "tempo": 360,
+          "validators": 6,
+          "filteredValidators": {
+            "inactive": 1,
+            "noStake": 0,
+            "stale": 0
+          },
+          "stakeWeightedVtrust": 1,
+          "topValidators": [
+            {
+              "uid": 135,
+              "stakeWeight": 0.9122,
+              "vtrust": 1,
+              "lastUpdateAge": 81
+            },
+            {
+              "uid": 189,
+              "stakeWeight": 0.0585,
+              "vtrust": 1,
+              "lastUpdateAge": 264
+            },
+            {
+              "uid": 134,
+              "stakeWeight": 0.0132,
+              "vtrust": 1,
+              "lastUpdateAge": 55
+            }
+          ],
+          "minersWithIncentive": 3,
+          "topMinerIncentive": 0.85
+        },
+        "50": {
+          "taoStake": 12530.863258228,
+          "uids": 256,
+          "tempo": 360,
+          "validators": 6,
+          "filteredValidators": {
+            "inactive": 6,
+            "noStake": 0,
+            "stale": 0
+          },
+          "stakeWeightedVtrust": 1,
+          "topValidators": [
+            {
+              "uid": 1,
+              "stakeWeight": 0.6544,
+              "vtrust": 1,
+              "lastUpdateAge": 7
+            },
+            {
+              "uid": 209,
+              "stakeWeight": 0.2549,
+              "vtrust": 1,
+              "lastUpdateAge": 305
+            },
+            {
+              "uid": 210,
+              "stakeWeight": 0.054,
+              "vtrust": 1,
+              "lastUpdateAge": 298
+            }
+          ],
+          "minersWithIncentive": 128,
+          "topMinerIncentive": 0.2027
+        },
+        "60": {
+          "taoStake": 4979.559461068,
+          "uids": 256,
+          "tempo": 360,
+          "validators": 11,
+          "filteredValidators": {
+            "inactive": 3,
+            "noStake": 0,
+            "stale": 0
+          },
+          "stakeWeightedVtrust": 1,
+          "topValidators": [
+            {
+              "uid": 79,
+              "stakeWeight": 0.4547,
+              "vtrust": 1,
+              "lastUpdateAge": 48
+            },
+            {
+              "uid": 191,
+              "stakeWeight": 0.1617,
+              "vtrust": 1,
+              "lastUpdateAge": 340
+            },
+            {
+              "uid": 70,
+              "stakeWeight": 0.1223,
+              "vtrust": 1,
+              "lastUpdateAge": 83
+            }
+          ],
+          "minersWithIncentive": 3,
+          "topMinerIncentive": 0.5
+        },
+        "64": {
+          "taoStake": 188169.051604553,
+          "uids": 256,
+          "tempo": 360,
+          "validators": 14,
+          "filteredValidators": {
+            "inactive": 7,
+            "noStake": 0,
+            "stale": 0
+          },
+          "stakeWeightedVtrust": 0.9999,
+          "topValidators": [
+            {
+              "uid": 252,
+              "stakeWeight": 0.2817,
+              "vtrust": 1,
+              "lastUpdateAge": 319
+            },
+            {
+              "uid": 1,
+              "stakeWeight": 0.2803,
+              "vtrust": 0.9998,
+              "lastUpdateAge": 12
+            },
+            {
+              "uid": 59,
+              "stakeWeight": 0.226,
+              "vtrust": 1,
+              "lastUpdateAge": 12
+            }
+          ],
+          "minersWithIncentive": 15,
+          "topMinerIncentive": 0.1934
+        }
+      }
+    },
+    "consensus": {
+      "quorum": 0.6667,
+      "votes": [
+        {
+          "stage": "A",
+          "netuid": 64,
+          "subnet": "Chutes",
+          "vote": "APPROVE",
+          "mode": "fallback",
+          "stakeWeight": 0.7417,
+          "evidence": 0.5,
+          "effective": 0.3709
+        },
+        {
+          "stage": "B",
+          "netuid": 60,
+          "subnet": "Bitsec",
+          "vote": "APPROVE",
+          "mode": "partial-live",
+          "stakeWeight": 0.0196,
+          "evidence": 0.8,
+          "effective": 0.0157
+        },
+        {
+          "stage": "C",
+          "netuid": 50,
+          "subnet": "Synth",
+          "vote": "APPROVE",
+          "mode": "live",
+          "stakeWeight": 0.0494,
+          "evidence": 1,
+          "effective": 0.0494
+        },
+        {
+          "stage": "D",
+          "netuid": 34,
+          "subnet": "BitMind",
+          "vote": "ABSTAIN",
+          "mode": "not-applicable",
+          "stakeWeight": 0.1349,
+          "evidence": 0,
+          "effective": 0
+        },
+        {
+          "stage": "E",
+          "netuid": 22,
+          "subnet": "Desearch",
+          "vote": "APPROVE",
+          "mode": "fallback",
+          "stakeWeight": 0.0276,
+          "evidence": 0.5,
+          "effective": 0.0138
+        },
+        {
+          "stage": "F",
+          "netuid": 6,
+          "subnet": "Numinous",
+          "vote": "APPROVE",
+          "mode": "live",
+          "stakeWeight": 0.0268,
+          "evidence": 1,
+          "effective": 0.0268
+        }
+      ],
+      "approveShare": 1,
+      "reviewShare": 0,
+      "vetoShare": 0,
+      "block": 9676070,
+      "decision": "APPROVE",
+      "reason": "stake-weighted approval 100.0% ≥ 66.7% quorum"
+    },
     "calls": [
       {
-        "at": "2026-12-08T07:42:44.834Z",
-        "stage": "A",
-        "subnet": "Chutes",
-        "netuid": 64,
+        "at": "2026-12-08T08:04:29.183Z",
+        "stage": "chain",
+        "subnet": "Bittensor Finney",
+        "netuid": 0,
         "mode": "live",
-        "call": "chat.completions",
-        "endpoint": "llm.chutes.ai/v1/chat/completions",
-        "method": "POST",
-        "status": 402,
-        "latencyMs": 282,
-        "ok": false,
-        "error": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}"
-      },
-      {
-        "at": "2026-12-08T07:42:45.042Z",
-        "stage": "B",
-        "subnet": "settlement-chain RPC",
-        "netuid": null,
-        "mode": "live",
-        "call": "eth_getCode",
-        "endpoint": "mainnet.base.org/",
+        "call": "metagraph chain_getFinalizedHead",
+        "endpoint": "entrypoint-finney.opentensor.ai/",
         "method": "POST",
         "status": 200,
-        "latencyMs": 203,
+        "latencyMs": 752,
         "ok": true,
         "error": null
       },
       {
-        "at": "2026-12-08T07:42:45.046Z",
-        "stage": "B",
-        "subnet": "settlement-chain RPC",
-        "netuid": null,
-        "mode": "live",
-        "call": "eth_getStorageAt",
-        "endpoint": "mainnet.base.org/",
-        "method": "POST",
-        "status": 200,
-        "latencyMs": 206,
-        "ok": true,
-        "error": null
-      },
-      {
-        "at": "2026-12-08T07:42:45.299Z",
+        "at": "2026-12-08T08:04:29.234Z",
         "stage": "chain",
         "subnet": "Bittensor Finney",
         "netuid": 0,
@@ -443,40 +713,12 @@
         "endpoint": "entrypoint-finney.opentensor.ai/",
         "method": "POST",
         "status": 200,
-        "latencyMs": 799,
+        "latencyMs": 852,
         "ok": true,
         "error": null
       },
       {
-        "at": "2026-12-08T07:42:45.427Z",
-        "stage": "rail",
-        "subnet": "DalloPay api/v1",
-        "netuid": null,
-        "mode": "live",
-        "call": "assets?operation=payment",
-        "endpoint": "dallopay.com/api/v1/assets",
-        "method": "GET",
-        "status": 200,
-        "latencyMs": 897,
-        "ok": true,
-        "error": null
-      },
-      {
-        "at": "2026-12-08T07:42:45.476Z",
-        "stage": "B",
-        "subnet": "Bitsec",
-        "netuid": 60,
-        "mode": "live",
-        "call": "projects registry",
-        "endpoint": "bitsec.ai/api/projects/",
-        "method": "GET",
-        "status": 200,
-        "latencyMs": 430,
-        "ok": true,
-        "error": null
-      },
-      {
-        "at": "2026-12-08T07:42:45.619Z",
+        "at": "2026-12-08T08:04:29.500Z",
         "stage": "chain",
         "subnet": "Bittensor Finney",
         "netuid": 0,
@@ -485,40 +727,12 @@
         "endpoint": "entrypoint-finney.opentensor.ai/",
         "method": "POST",
         "status": 200,
-        "latencyMs": 1091,
+        "latencyMs": 1089,
         "ok": true,
         "error": null
       },
       {
-        "at": "2026-12-08T07:42:45.650Z",
-        "stage": "E",
-        "subnet": "Desearch",
-        "netuid": 22,
-        "mode": "live",
-        "call": "search",
-        "endpoint": "api.desearch.ai/search",
-        "method": "POST",
-        "status": 402,
-        "latencyMs": 809,
-        "ok": false,
-        "error": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}"
-      },
-      {
-        "at": "2026-12-08T07:42:45.861Z",
-        "stage": "C",
-        "subnet": "Synth",
-        "netuid": 50,
-        "mode": "live",
-        "call": "meta-leaderboard",
-        "endpoint": "api.synthdata.co/v2/meta-leaderboard/latest",
-        "method": "GET",
-        "status": 200,
-        "latencyMs": 1025,
-        "ok": true,
-        "error": null
-      },
-      {
-        "at": "2026-12-08T07:42:45.868Z",
+        "at": "2026-12-08T08:04:29.768Z",
         "stage": "chain",
         "subnet": "Bittensor Finney",
         "netuid": 0,
@@ -527,26 +741,246 @@
         "endpoint": "entrypoint-finney.opentensor.ai/",
         "method": "POST",
         "status": 200,
-        "latencyMs": 248,
+        "latencyMs": 268,
         "ok": true,
         "error": null
       },
       {
-        "at": "2026-12-08T07:42:46.126Z",
+        "at": "2026-12-08T08:04:29.983Z",
+        "stage": "chain",
+        "subnet": "Bittensor Finney",
+        "netuid": 0,
+        "mode": "live",
+        "call": "metagraph chain_getHeader",
+        "endpoint": "entrypoint-finney.opentensor.ai/",
+        "method": "POST",
+        "status": 200,
+        "latencyMs": 799,
+        "ok": true,
+        "error": null
+      },
+      {
+        "at": "2026-12-08T08:04:30.133Z",
+        "stage": "rail",
+        "subnet": "DalloPay api/v1",
+        "netuid": null,
+        "mode": "live",
+        "call": "assets?operation=payment",
+        "endpoint": "dallopay.com/api/v1/assets",
+        "method": "GET",
+        "status": 200,
+        "latencyMs": 1721,
+        "ok": true,
+        "error": null
+      },
+      {
+        "at": "2026-12-08T08:04:30.610Z",
+        "stage": "chain",
+        "subnet": "Bittensor Finney",
+        "netuid": 0,
+        "mode": "live",
+        "call": "metagraph state_queryStorageAt",
+        "endpoint": "entrypoint-finney.opentensor.ai/",
+        "method": "POST",
+        "status": 200,
+        "latencyMs": 1425,
+        "ok": true,
+        "error": null
+      },
+      {
+        "at": "2026-12-08T08:04:30.897Z",
+        "stage": "A",
+        "subnet": "Chutes",
+        "netuid": 64,
+        "mode": "live",
+        "call": "chat.completions",
+        "endpoint": "llm.chutes.ai/v1/chat/completions",
+        "method": "POST",
+        "status": 402,
+        "latencyMs": 273,
+        "ok": false,
+        "error": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}",
+        "synapse": {
+          "name": "Chutes.chat_completions",
+          "timeout": 12,
+          "required_hash_fields": [
+            "method",
+            "endpoint",
+            "body"
+          ],
+          "computed_body_hash": "62d963e81b9e3a0100401389ee81b0bd570b1c2c52027471f733e410176037dc",
+          "dendrite": {
+            "hotkey": "5EWCYy4Xp5LPgkUUnva2MaxaopoRz3CxoA9u5nPocVg6cVmR",
+            "pubkey": "6bea32849a58f891243d9fb1829af3e199d6d3ac932b83c0b831a8eee5b5ea4a",
+            "nonce": "1796717070623000000",
+            "uuid": "9a46664b-b84e-47cd-8b51-f8f1af8a8eae",
+            "version": "dallopay-dendrite/1",
+            "signature": "8edb42f294e6f1260350d45f82a152a1978a548403e59dc6efa6bdd4c5b0471187b20f67f1e513279177e904b74de6cf0f0e8d8fe6a4448562aec61a42e9e70b"
+          },
+          "axon": {
+            "ip": "llm.chutes.ai",
+            "netuid": 64,
+            "hotkey": null,
+            "status_code": 402,
+            "status_message": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, plea",
+            "process_time": 0.273,
+            "response_hash": "7d62c0085c4a58fe745cdfb6b7dbc02d30c1dc3d82b4b19fcce2820caad0b10d"
+          }
+        }
+      },
+      {
+        "at": "2026-12-08T08:04:31.100Z",
+        "stage": "B",
+        "subnet": "settlement-chain RPC",
+        "netuid": null,
+        "mode": "live",
+        "call": "eth_getCode",
+        "endpoint": "mainnet.base.org/",
+        "method": "POST",
+        "status": 200,
+        "latencyMs": 200,
+        "ok": true,
+        "error": null
+      },
+      {
+        "at": "2026-12-08T08:04:31.104Z",
+        "stage": "B",
+        "subnet": "settlement-chain RPC",
+        "netuid": null,
+        "mode": "live",
+        "call": "eth_getStorageAt",
+        "endpoint": "mainnet.base.org/",
+        "method": "POST",
+        "status": 200,
+        "latencyMs": 204,
+        "ok": true,
+        "error": null
+      },
+      {
+        "at": "2026-12-08T08:04:31.217Z",
+        "stage": "E",
+        "subnet": "Desearch",
+        "netuid": 22,
+        "mode": "live",
+        "call": "search",
+        "endpoint": "api.desearch.ai/search",
+        "method": "POST",
+        "status": 402,
+        "latencyMs": 311,
+        "ok": false,
+        "error": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}",
+        "synapse": {
+          "name": "Desearch.search",
+          "timeout": 12,
+          "required_hash_fields": [
+            "method",
+            "endpoint",
+            "body"
+          ],
+          "computed_body_hash": "90d567553a180198af2412a0549c2384232413654dc627ced80ea161b618a85b",
+          "dendrite": {
+            "hotkey": "5EWCYy4Xp5LPgkUUnva2MaxaopoRz3CxoA9u5nPocVg6cVmR",
+            "pubkey": "6bea32849a58f891243d9fb1829af3e199d6d3ac932b83c0b831a8eee5b5ea4a",
+            "nonce": "1796717070903000000",
+            "uuid": "24d10d1c-e2e0-47f4-98ab-cf9c5f1386ce",
+            "version": "dallopay-dendrite/1",
+            "signature": "0e731e4c2e52404ea1db319e0621418c3dc6c7b52ead89e032755b5a49c4f29c3c35da192ff82c800b94bc312d357990e6a141e07662b71a69674d12ec0de80d"
+          },
+          "axon": {
+            "ip": "api.desearch.ai",
+            "netuid": 22,
+            "hotkey": null,
+            "status_code": 402,
+            "status_message": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}",
+            "process_time": 0.311,
+            "response_hash": "3563a985c3e972272d0187a0c45ccf8579a1c8892924f89195dc32567a817788"
+          }
+        }
+      },
+      {
+        "at": "2026-12-08T08:04:31.537Z",
+        "stage": "B",
+        "subnet": "Bitsec",
+        "netuid": 60,
+        "mode": "live",
+        "call": "projects registry",
+        "endpoint": "bitsec.ai/api/projects/",
+        "method": "GET",
+        "status": 200,
+        "latencyMs": 426,
+        "ok": true,
+        "error": null,
+        "synapse": {
+          "name": "Bitsec.projects_registry",
+          "timeout": 12,
+          "required_hash_fields": [
+            "method",
+            "endpoint",
+            "body"
+          ],
+          "computed_body_hash": "6ac2d5ebfbde6a09e8e8045ae525ffad85a1b97eac57a89b24f1b3006f903e2a",
+          "dendrite": {
+            "hotkey": "5EWCYy4Xp5LPgkUUnva2MaxaopoRz3CxoA9u5nPocVg6cVmR",
+            "pubkey": "6bea32849a58f891243d9fb1829af3e199d6d3ac932b83c0b831a8eee5b5ea4a",
+            "nonce": "1796717071105000000",
+            "uuid": "c6626c8a-6d24-42e0-a5ce-8815ddfa4c42",
+            "version": "dallopay-dendrite/1",
+            "signature": "7710fc967e68494ef3f9acbd506033c6e346c98a471034ef601b7dbb98db59b0d4fdb716a45f9607d6a136fd118bc02b82b60cdb799a604f094485d97db15b0a"
+          },
+          "axon": {
+            "ip": "bitsec.ai",
+            "netuid": 60,
+            "hotkey": null,
+            "status_code": 200,
+            "status_message": "Success",
+            "process_time": 0.426,
+            "response_hash": "f5d2aeaa3401277b46faf25d9aa9d7df65f907812efa7e4707c4f04f97127d2c"
+          }
+        }
+      },
+      {
+        "at": "2026-12-08T08:04:32.230Z",
         "stage": "C",
         "subnet": "Synth",
         "netuid": 50,
         "mode": "live",
-        "call": "validation/realized-path",
-        "endpoint": "api.synthdata.co/validation/realized-path",
+        "call": "meta-leaderboard",
+        "endpoint": "api.synthdata.co/v2/meta-leaderboard/latest",
         "method": "GET",
         "status": 200,
-        "latencyMs": 262,
+        "latencyMs": 1292,
         "ok": true,
-        "error": null
+        "error": null,
+        "synapse": {
+          "name": "Synth.meta_leaderboard",
+          "timeout": 12,
+          "required_hash_fields": [
+            "method",
+            "endpoint",
+            "body"
+          ],
+          "computed_body_hash": "fb3a5184877bd0c02d9a530064c628bcf36941add67f1018ea425c2659ad7fa7",
+          "dendrite": {
+            "hotkey": "5EWCYy4Xp5LPgkUUnva2MaxaopoRz3CxoA9u5nPocVg6cVmR",
+            "pubkey": "6bea32849a58f891243d9fb1829af3e199d6d3ac932b83c0b831a8eee5b5ea4a",
+            "nonce": "1796717070902000000",
+            "uuid": "714bd5ae-ef11-491a-984b-0c15d4176698",
+            "version": "dallopay-dendrite/1",
+            "signature": "0ed63e152c5d6a766d6ed9ea210f55fe1c61f4239d8bfc0ed2cb5d0a7c9f2006d8be109568c8b6b820a6742542c7f4c6bef0c8d99f8bb25c64ab76ef136f8b0c"
+          },
+          "axon": {
+            "ip": "api.synthdata.co",
+            "netuid": 50,
+            "hotkey": null,
+            "status_code": 200,
+            "status_message": "Success",
+            "process_time": 1.292,
+            "response_hash": "6f259de7afad14ce17774168b750189756444bb3041f3ebe3fa0aea9afaca419"
+          }
+        }
       },
       {
-        "at": "2026-12-08T07:42:46.242Z",
+        "at": "2026-12-08T08:04:32.329Z",
         "stage": "F",
         "subnet": "Numinous",
         "netuid": 6,
@@ -555,12 +989,80 @@
         "endpoint": "api.numinouslabs.io/api/v3/dkg/graph/companies",
         "method": "GET",
         "status": 200,
-        "latencyMs": 1401,
+        "latencyMs": 1417,
         "ok": true,
-        "error": null
+        "error": null,
+        "synapse": {
+          "name": "Numinous.dkg_graph_companies",
+          "timeout": 12,
+          "required_hash_fields": [
+            "method",
+            "endpoint",
+            "body"
+          ],
+          "computed_body_hash": "c5827c7d98c72efead660f39eb47fe008f48b48655c7d445295b5ae462d8e7d3",
+          "dendrite": {
+            "hotkey": "5EWCYy4Xp5LPgkUUnva2MaxaopoRz3CxoA9u5nPocVg6cVmR",
+            "pubkey": "6bea32849a58f891243d9fb1829af3e199d6d3ac932b83c0b831a8eee5b5ea4a",
+            "nonce": "1796717070904000000",
+            "uuid": "0f8d0762-998a-46c4-b011-dffc207019b2",
+            "version": "dallopay-dendrite/1",
+            "signature": "0689e959698d006af2751728112f0fc2b366b8445f4927ce19d88442948292663dfe0e81511d53e4a5a4cf6002939463b247e75b46be83a165c8cee912e87c0e"
+          },
+          "axon": {
+            "ip": "api.numinouslabs.io",
+            "netuid": 6,
+            "hotkey": null,
+            "status_code": 200,
+            "status_message": "Success",
+            "process_time": 1.417,
+            "response_hash": "b83b805bde36f1b53c5387a34bf2b71e7caf962e72741775ed27bb74e169745d"
+          }
+        }
       },
       {
-        "at": "2026-12-08T07:42:46.411Z",
+        "at": "2026-12-08T08:04:32.487Z",
+        "stage": "C",
+        "subnet": "Synth",
+        "netuid": 50,
+        "mode": "live",
+        "call": "validation/realized-path",
+        "endpoint": "api.synthdata.co/validation/realized-path",
+        "method": "GET",
+        "status": 200,
+        "latencyMs": 254,
+        "ok": true,
+        "error": null,
+        "synapse": {
+          "name": "Synth.validation_realized_path",
+          "timeout": 12,
+          "required_hash_fields": [
+            "method",
+            "endpoint",
+            "body"
+          ],
+          "computed_body_hash": "76377c8263f1c1998e3a0bb687645cd5497e106a3330d8a3029f5334a3aef4b4",
+          "dendrite": {
+            "hotkey": "5EWCYy4Xp5LPgkUUnva2MaxaopoRz3CxoA9u5nPocVg6cVmR",
+            "pubkey": "6bea32849a58f891243d9fb1829af3e199d6d3ac932b83c0b831a8eee5b5ea4a",
+            "nonce": "1796717072233000000",
+            "uuid": "85347e3a-d2be-4c4d-99e2-372b525ed8ac",
+            "version": "dallopay-dendrite/1",
+            "signature": "150310ea239e833a99adc9ee6d6bcb2661b2e1f3feb8e60da7e623dd690e8294e1240f81871cef6b5a2f2bb41406ab9ebc22453275870f75e34e79854be96d07"
+          },
+          "axon": {
+            "ip": "api.synthdata.co",
+            "netuid": 50,
+            "hotkey": null,
+            "status_code": 200,
+            "status_message": "Success",
+            "process_time": 0.254,
+            "response_hash": "82a5ea60b26d311b449d8e3811a70546d9332054e48f8c51309ac0d3533f9f58"
+          }
+        }
+      },
+      {
+        "at": "2026-12-08T08:04:32.608Z",
         "stage": "C",
         "subnet": "market data (CoinGecko)",
         "netuid": null,
@@ -569,7 +1071,7 @@
         "endpoint": "api.coingecko.com/api/v3/simple/price",
         "method": "GET",
         "status": 200,
-        "latencyMs": 285,
+        "latencyMs": 120,
         "ok": true,
         "error": null
       }

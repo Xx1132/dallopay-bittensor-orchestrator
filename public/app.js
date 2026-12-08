@@ -10,6 +10,7 @@ const STAGES = {
   E: { netuid: 22, name: 'Desearch', role: 'Reputation & sanctions intel' },
   F: { netuid: 6, name: 'Numinous', role: 'Knowledge graph → brand-impersonation (BEC)' },
 };
+let mgWeights = {};
 let scenarios = []; let evidence = null; let replay = null; let lastReport = null;
 
 function stageCard(id, r) {
@@ -27,10 +28,40 @@ function stageCard(id, r) {
 }
 const renderStages = (res = {}) => { $('#stages').innerHTML = Object.keys(STAGES).map((k) => stageCard(k, res[k])).join(''); };
 
+function synCell(sy) {
+  if (!sy) return '<td class="syn muted">—</td>';
+  const code = sy.axon?.status_code; const to = code === 408;
+  return `<td class="syn" title="dendrite ${esc(sy.dendrite?.hotkey)} · nonce ${esc(sy.dendrite?.nonce)} · body sha3 ${esc(sy.computed_body_hash)}"><span class="${to ? 'to' : 'ok'}">${to ? '⏱' : '✓'} Ed25519</span> · ${esc(code ?? '…')}</td>`;
+}
+const pctW = (w) => (w == null ? '—' : `${(w * 100).toFixed(1)}%`);
+const MGN = { 64: 'Chutes', 60: 'Bitsec', 50: 'Synth', 34: 'BitMind', 22: 'Desearch', 6: 'Numinous' };
+function renderMetagraph(mg) {
+  const el = $('#mg'); if (!el) return;
+  if (!mg || mg.error || !mg.block) { $('#mg-block').textContent = `metagraph unavailable${mg?.error ? `: ${mg.error}` : ''} → consensus falls back to REVIEW`; el.innerHTML = ''; return; }
+  mgWeights = mg.weights;
+  $('#mg-block').textContent = `Finney #${mg.block}${mg.cached ? ' · cached' : ` · ${mg.latencyMs} ms`}`;
+  const order = Object.keys(mg.weights).sort((a, b) => mg.weights[b] - mg.weights[a]);
+  const max = Math.max(...Object.values(mg.weights), 0.0001);
+  el.innerHTML = order.map((n) => { const s = mg.subnets[n] || {}; const f = s.filteredValidators || {};
+    return `<div class="mgc"><div><span class="uid">SN${n}</span> <span class="nm">${esc(MGN[n] || '')}</span></div>
+      <div class="w">${pctW(mg.weights[n])}</div><div class="wbar"><i style="width:${(mg.weights[n] / max) * 100}%"></i></div>
+      <div class="k">τ stake ${Math.round(s.taoStake || 0).toLocaleString('en-US')}<br>validators ${s.validators ?? '?'} (−${(f.inactive || 0) + (f.noStake || 0) + (f.stale || 0)} filtered)<br>stake-wtd vTrust ${s.stakeWeightedVtrust ?? '—'}<br>miners w/ incentive ${s.minersWithIncentive ?? '—'}</div></div>`; }).join('');
+}
+function renderConsensus(c) {
+  const el = $('#consensus'); if (!el) return;
+  if (!c) { el.hidden = true; return; }
+  el.hidden = false;
+  const seg = (share, color) => `<i style="width:${(share * 100).toFixed(2)}%;background:var(--${color})"></i>`;
+  el.innerHTML = `<div class="hd"><span>stake-weighted consensus · ${esc(c.decision)}</span><span>approve ${pctW(c.approveShare)} · review ${pctW(c.reviewShare)} · veto ${pctW(c.vetoShare)} · quorum ⅔${c.block ? ` · Finney #${c.block}` : ''}</span></div>
+    <div class="tally" title="white line = ⅔ quorum">${seg(c.approveShare, 'green')}${seg(c.reviewShare, 'amber')}${seg(c.vetoShare, 'red')}<span class="q"></span></div>
+    <div class="votes">${c.votes.map((v) => `<span class="vote ${v.vote}" title="${esc(v.mode)} evidence ×${v.evidence}">SN${v.netuid} ${v.vote} · ${pctW(v.stakeWeight)}</span>`).join('')}</div>
+    <div class="k muted" style="font:11px var(--mono);margin-top:6px">${esc(c.reason)}</div>`;
+}
+
 function addCall(c) {
   const tr = document.createElement('tr');
   tr.innerHTML = `<td>${esc(c.at.slice(11, 23))}</td><td>${esc(c.stage)}</td><td class="tgt" title="${esc(c.endpoint)}">${c.netuid ? `SN${c.netuid} ` : ''}${esc(c.subnet)}</td><td>${esc(c.call)}</td>
-    <td class="${c.ok ? 'ok' : 'err'}">${c.ok ? c.status : `ERR ${esc(c.status)} ${esc(String(c.error || '').slice(0, 48))}`}</td><td class="num">${c.latencyMs} ms</td>`;
+    <td class="${c.ok ? 'ok' : 'err'}">${c.ok ? c.status : `ERR ${esc(c.status)} ${esc(String(c.error || '').slice(0, 48))}`}</td>${synCell(c.synapse)}<td class="num">${c.latencyMs} ms</td>`;
   $('#calls').appendChild(tr);
 }
 
@@ -83,7 +114,9 @@ async function run() {
     if (ev.type === 'call') addCall(ev.entry);
     if (ev.type === 'link:start') $('#decision').innerHTML = '<span>Reading the DalloPay payment link…</span>';
     if (ev.type === 'chain') renderRegistry(ev.chain);
-    if (ev.type === 'run:done') { lastReport = ev.report; renderDecision(ev.report); renderHealth(null, ev.report.stages); }
+    if (ev.type === 'metagraph') renderMetagraph(ev.metagraph);
+    if (ev.type === 'consensus') renderConsensus(ev.consensus);
+    if (ev.type === 'run:done') { lastReport = ev.report; renderDecision(ev.report); renderConsensus(ev.report.consensus); renderHealth(null, ev.report.stages); }
     if (ev.type === 'error') { $('#decision').innerHTML = `<span>Error: ${esc(ev.message)}</span>`; }
   };
   try {
@@ -148,6 +181,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
     renderHealth(health);
     scenarios = await (await fetch('/api/scenarios')).json();
     fetch('/api/subnets').then((r) => r.json()).then(renderRegistry).catch(() => renderRegistry(null));
+    fetch('/api/metagraph').then((r) => r.json()).then(renderMetagraph).catch(() => renderMetagraph(null));
   }
   $('#scenarios').innerHTML = scenarios.map((s, i) => `<button class="chip" data-i="${i}">${esc(s.title)}<span class="exp">${esc(s.expect)}</span></button>`).join('');
   $('#scenarios').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) loadScenario(scenarios[b.dataset.i]); });
@@ -177,11 +211,13 @@ function attackCard(a, st) {
     const l = st.lanes[k];
     const bar = l ? `<i class="${l.verdict || ''}${st.freeze && l.done > st.freeze.atMs && l.verdict !== 'VETO' ? ' after' : ''}" style="left:${pct(l.start)};width:${l.done != null ? `max(3px, ${pct(l.done - l.start)})` : '3px'}"></i>` : '';
     const cut = st.freeze ? `<span class="cut" style="left:${pct(st.freeze.atMs)}"></span>` : '';
-    return `<div class="lane"><span class="nm">${LANE[k]}</span><div class="track">${bar}${cut}</div><span class="t">${l?.done != null ? `${l.verdict === 'VETO' ? '⛔ ' : ''}${l.done} ms` : l ? '…' : ''}</span></div>`;
+    const w = mgWeights[STAGES[k].netuid];
+    return `<div class="lane"><span class="nm" title="${LANE[k]}">${k}·SN${STAGES[k].netuid}${w != null ? ` ${pctW(w)}` : ''}</span><div class="track">${bar}${cut}</div><span class="t">${l?.done != null ? `${l.verdict === 'VETO' ? '⛔ ' : ''}${l.done} ms` : l ? '…' : ''}</span></div>`;
   }).join('');
-  const status = st.freeze ? `FROZEN at ${st.freeze.atMs} ms by SN${st.freeze.netuid} ${esc(st.freeze.subnet)}` : st.report ? esc(st.report.verdict.decision) : 'running…';
+  const status = st.freeze ? `FROZEN at ${st.freeze.atMs} ms by SN${st.freeze.netuid} ${esc(st.freeze.subnet)} · ${pctW(st.freeze.stakeWeight)} of stake` : st.report ? esc(st.report.verdict.decision) : 'running…';
   return `<article class="atk ${st.freeze ? 'frozen' : ''}"><h3>${esc(a.title)}</h3><div class="st">${status}</div>${lanes}
     ${st.freeze ? `<div class="why">⛔ ${esc(st.freeze.reason)}</div>` : ''}
+    ${st.report?.consensus ? `<div class="hash">stake-weighted: approve ${pctW(st.report.consensus.approveShare)} · veto ${pctW(st.report.consensus.vetoShare)} → ${esc(st.report.consensus.decision)}</div>` : ''}
     ${st.report ? `<div class="hash">decision ${esc(st.report.verdict.decision)} · settlement ${esc(st.report.settlement.status)} · report sha256 ${esc(st.report.reportHash)}</div>` : ''}</article>`;
 }
 
@@ -198,7 +234,7 @@ async function adversarialReplay() {
     const frozen = states.filter((s) => s.freeze).length;
     fz.hidden = false;
     fz.innerHTML = first
-      ? `<div class="big">SETTLEMENT FROZEN · ${frozen}/${attacks.length} attacks stopped</div><div class="meta">first refusal: SN${first.netuid} ${esc(first.subnet)} at ${first.atMs} ms (${Math.round(first.wall)} ms after launch) · no x402 payment requirements issued · every other stage still finishes for the audit</div>`
+      ? `<div class="big">SETTLEMENT FROZEN · ${frozen}/${attacks.length} attacks stopped</div><div class="meta">first refusal: SN${first.netuid} ${esc(first.subnet)} (${pctW(first.stakeWeight)} of stake) at ${first.atMs} ms (${Math.round(first.wall)} ms after launch) · no x402 payment requirements issued · every other stage still finishes for the audit</div>`
       : `<div class="meta">Running ${attacks.length} attacks × 6 subnets in parallel…</div>`;
   };
   draw();
@@ -206,6 +242,7 @@ async function adversarialReplay() {
     const s = states[i];
     if (ev.type === 'stage:start') s.lanes[ev.stage] = { start: ev.atMs ?? 0 };
     if (ev.type === 'stage:done') { const l = s.lanes[ev.stage] || (s.lanes[ev.stage] = { start: 0 }); l.done = ev.atMs ?? 0; l.verdict = ev.result.hardBlock ? 'VETO' : ev.result.review ? 'REVIEW' : 'PASS'; s.end = Math.max(s.end, l.done); }
+    if (ev.type === 'metagraph' && ev.metagraph?.weights) mgWeights = ev.metagraph.weights;
     if (ev.type === 'freeze') { s.freeze = ev; if (!first) first = { ...ev, wall: performance.now() - t0 }; }
     if (ev.type === 'run:done') { s.report = ev.report; s.end = Math.max(s.end, ...(ev.report.timeline || []).map((t) => t.doneMs || 0)); }
     if (ev.type === 'error') s.report = { verdict: { decision: 'ERROR' }, settlement: { status: ev.message }, reportHash: '—' };

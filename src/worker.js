@@ -8,6 +8,8 @@ import { SCENARIOS, ADVERSARIAL } from './scenarios.js';
 import { CallLog } from './lib/calllog.js';
 import { PROOFS } from './proofs.js';
 import { anchorHtml } from './anchor.js';
+import { readMetagraphs } from './lib/metagraph.js';
+import { dendriteKey } from './lib/dendrite.js';
 
 const runs = new Map();
 const remember = (r) => { runs.set(r.runId, r); if (runs.size > 100) runs.delete(runs.keys().next().value); };
@@ -62,6 +64,8 @@ export default {
       if (request.method === 'GET' && url.pathname === '/api/scenarios') return json(SCENARIOS);
       if (request.method === 'GET' && url.pathname === '/api/adversarial') return json(ADVERSARIAL);
       if (request.method === 'GET' && url.pathname === '/api/proofs') return json(PROOFS);
+      if (request.method === 'GET' && url.pathname === '/api/metagraph') { const mg = await readMetagraphs(Object.values(SUBNETS).map((s) => s.netuid), { log: new CallLog(), cfg: config, force: url.searchParams.has('refresh') }); return json(mg); }
+      if (request.method === 'GET' && url.pathname === '/api/dendrite') { const k = await dendriteKey(); return json({ hotkey: k.hotkey, pubkey: k.pubkey, scheme: 'Ed25519', persistent: k.persistent, message: '{nonce}.{dendrite.hotkey}.{axon}.{uuid}.{computed_body_hash}' }); }
       if (request.method === 'GET' && url.pathname === '/anchor') return new Response(anchorHtml(PROOFS), { headers: { 'content-type': 'text/html; charset=utf-8', ...HEAD } });
       if (request.method === 'POST' && (url.pathname === '/api/settle' || url.pathname === '/api/settle/stream')) {
         if (rateLimited(ip)) return json({ error: 'rate limit: try again in a minute' }, 429);

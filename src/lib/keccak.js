@@ -42,11 +42,11 @@ function keccakF(s) { // s: Uint32Array(50) lo/hi pairs
   }
 }
 
-export function keccak256(input) {
+function sponge256(input, pad) {
   const data = typeof input === 'string' ? new TextEncoder().encode(input) : input;
   const rate = 136; const padLen = rate - (data.length % rate);
   const msg = new Uint8Array(data.length + padLen); msg.set(data);
-  msg[data.length] |= 0x01; msg[msg.length - 1] |= 0x80;
+  msg[data.length] |= pad; msg[msg.length - 1] |= 0x80;
   const s = new Uint32Array(50);
   for (let off = 0; off < msg.length; off += rate) {
     for (let i = 0; i < rate / 4; i++) {
@@ -58,6 +58,11 @@ export function keccak256(input) {
   for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) out += ((s[i] >>> (8 * k)) & 0xff).toString(16).padStart(2, '0');
   return out;
 }
+
+/** Keccak-256 as Ethereum uses it (padding 0x01). */
+export const keccak256 = (input) => sponge256(input, 0x01);
+/** NIST SHA3-256 (padding 0x06): what a Bittensor synapse uses for computed_body_hash. */
+export const sha3_256 = (input) => sponge256(input, 0x06);
 
 /** EIP-55 mixed-case checksum. */
 export function toChecksumAddress(addr) {

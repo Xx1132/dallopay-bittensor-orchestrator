@@ -7,7 +7,7 @@ export const AUDIT_SINK = '0x5B35cc6D29896e87e1bE24976594d3dD5C95672B'; // kecca
 export const SETTLE_VALUE_WEI = '1000000000000'; // 0.000001 ETH testnet dust: the settlement leg of the demo
 
 /** The report fields the SHA-256 covers, in this order. */
-export const HASHED_KEYS = ['runId', 'startedAt', 'product', 'request', 'invoice', 'amountUsd', 'verdict', 'subnets', 'chainBlock', 'chainError', 'stages', 'freeze', 'timeline', 'dallopayRail', 'calls'];
+export const HASHED_KEYS = ['runId', 'startedAt', 'product', 'request', 'invoice', 'amountUsd', 'verdict', 'subnets', 'chainBlock', 'chainError', 'stages', 'freeze', 'timeline', 'dallopayRail', 'metagraph', 'consensus', 'calls'];
 export const hashedPart = (r) => Object.fromEntries(HASHED_KEYS.map((k) => [k, r[k] === undefined ? null : r[k]]));
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 export const reportDigest = (r) => sha(JSON.stringify(hashedPart(r)));

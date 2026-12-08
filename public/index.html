@@ -22,6 +22,17 @@
     </div>
   </header>
 
+  <section class="panel mg" aria-labelledby="mg-h">
+    <div class="attack-head">
+      <div>
+        <h2 id="mg-h">Live Finney metagraph · stake-weighted vote weights</h2>
+        <p class="muted">Read from SubtensorModule storage at the finalized head on every run (no SDK, no key). A subnet's vote weight is the TAO staked in it × its stake-weighted validator trust. Inactive, stake-less and stale validators are filtered out first. Approval needs a ⅔ stake-weighted supermajority, and any single veto freezes the settlement.</p>
+      </div>
+      <div id="mg-block" class="mg-block">loading weights…</div>
+    </div>
+    <div id="mg" class="mg-grid" aria-live="polite"></div>
+  </section>
+
   <section class="panel attack" aria-labelledby="atk-h">
     <div class="attack-head">
       <div>
@@ -67,6 +78,7 @@
     <section class="panel flow" aria-labelledby="flow-h">
       <h2 id="flow-h">Pipeline</h2>
       <div id="decision" class="decision idle"><span>Run a request to see the decision.</span></div>
+      <div id="consensus" class="consensus" hidden></div>
       <div class="stages" id="stages"></div>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="calls">Call log</button>
@@ -75,7 +87,7 @@
         <button role="tab" aria-selected="false" data-tab="report">Audit report</button>
       </div>
       <div class="tabpanel" id="tab-calls">
-        <table class="calls"><thead><tr><th>Time</th><th>Stage</th><th>Target</th><th>Call</th><th>Status</th><th class="num">Latency</th></tr></thead><tbody id="calls"></tbody></table>
+        <table class="calls"><thead><tr><th>Time</th><th>Stage</th><th>Target</th><th>Call</th><th>Status</th><th>Synapse</th><th class="num">Latency</th></tr></thead><tbody id="calls"></tbody></table>
       </div>
       <div class="tabpanel" id="tab-invoice" hidden><pre id="invoice" class="code">—</pre></div>
       <div class="tabpanel" id="tab-settlement" hidden><div id="settlement">—</div></div>
