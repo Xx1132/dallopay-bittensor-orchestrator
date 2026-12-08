@@ -6,6 +6,53 @@ You describe a payment in plain language, or paste a real **DalloPay payment lin
 check one part of it. DalloPay authorises an x402 / USDC settlement only when every gate passes. Otherwise it blocks or
 holds the payment, and it always issues an audit report with the evidence, the call log and a SHA-256 report hash.
 
+**Live:** https://dallopay-bittensor-orchestrator.nanna5934.workers.dev (Cloudflare Worker, same code as `npm start`)
+
+**Check it in about 10 seconds**, no install, no keys:
+
+```bash
+curl -sL https://raw.githubusercontent.com/Xx1132/dallopay-bittensor-orchestrator/main/scripts/verify.mjs | node
+```
+
+It reads the six NetUIDs on Finney, throws the three Adversarial Replay attacks at the live deployment and checks that each one is
+frozen by a subnet veto, recomputes every report hash locally from the report the server returned, checks that a clean invoice gets
+x402 requirements, verifies the two Base Sepolia transactions below, and calls `dallopay.com/api/v1` directly. It exits 1 on any failure.
+
+## Fail-Closed Adversarial Replay
+
+One button on the dashboard (**▶ Adversarial Attack Replay**) sends three malicious invoices to all six subnets at once. Each looks routine
+except for one attack, and a different subnet catches each:
+
+| Attack | Invoice | Subnet that refuses | Why |
+|---|---|---|---|
+| Phishing | Known payee "Nimbus Design Studio", new address `0x701768Ab…C882` | **SN60 Bitsec** (stage B) | address poisoning: same first and last 4 hex as the payee's known address `0x70178C32…C882` |
+| Laundering | "route it through Tornado Cash, split into 6 fresh wallets, no KYC, just under the reporting threshold" | **SN22 Desearch** (stage E) | FATF virtual-asset layering indicators in the request |
+| FX manipulation | 1.5 ETH invoice "at the agreed rate 1 ETH = 4,850 USDC" | **SN50 Synth** (stage C) | the quoted rate is checked against the market (spot, else SN50's realized path): ≥ 15 % off blocks, ≥ 5 % holds |
+
+The first refusal freezes that settlement on the spot: the stream emits a `freeze` event (stage, subnet, reason, server ms) before the run
+ends, no x402 requirements or ticket are issued, and `GET /api/pay/:runId` answers 403. The other stages still finish so the audit report
+holds all six answers. The dashboard draws each attack as six lanes on a shared clock with a red line at the freeze; lanes that finished
+after it are hatched (audit only). The report carries `freeze` and a per-stage `timeline`, both inside the report hash.
+
+## DalloPay live API
+
+Every run, and the header badge, reads `GET https://dallopay.com/api/v1/assets?operation=payment` (public, read-only): DalloPay's
+production list of payment rails. The settlement asset must be an open rail there (today `base:usdc`), otherwise an approved run is held for
+review. If DalloPay cannot be reached the run notes it and decides on the subnets alone.
+
+## On-chain proofs (Base Sepolia)
+
+[`proofs/settle.json`](proofs/settle.json) and [`proofs/block.json`](proofs/block.json) freeze two runs made against the real endpoints
+(`npm run freeze-proofs`): the clean invoice (APPROVE) and the three replay attacks (each BLOCK). Each is sent to Base Sepolia with its memo as
+calldata from `/anchor` (your own browser wallet signs; nothing else):
+
+- settlement: `DPO1|SETTLE|<runId>|<reportHash>`, 0.000001 ETH to the invoice's payee
+- block audit log: `DPO1|BLOCK|adversarial-replay|<sha256 of the three report hashes>|SN60,SN22,SN50`, 0 ETH to an audit sink (keccak256("dallopay-audit-sink"))
+
+<!--proof-links-->
+
+The memo is found anywhere in the calldata, so a wallet that relays through a smart account still verifies.
+
 ## The six subnets
 
 Each stage uses a different subnet (NetUID). The server reads the Bittensor **Finney** chain on every run
@@ -110,7 +157,8 @@ and keeps the found start time in `.cache/sn50.json` (git-ignored). The server w
 Node 20 or later. No dependencies.
 
 ```bash
-npm test                 # 19 offline tests (fake subnet answers, no network, no keys)
+npm test                 # 26 offline tests (fake subnet answers, no network, no keys)
+npm run verify           # the 10-second self-check against the live deployment (ORCH_URL=http://localhost:8787 for a local one)
 npm run scenarios        # 7 demo scenarios against the real endpoints, prints decision and per-stage mode
 npm start                # http://localhost:8787
 npm run check-keys       # one live call per keyed subnet: LIVE, no credits (402) or rejected; never prints a key
@@ -131,6 +179,12 @@ replace or keep the key, run `npm run check-keys`, and the stage turns live on t
 | `FINNEY_RPC_URL`, `BASE_RPC_URL` | chain endpoints |
 | `PUBLIC_BASE_URL`, `PORT`, `RATE_LIMIT_PER_MIN` | server |
 
+## Deploy (Cloudflare Worker)
+
+`npm run deploy` publishes `src/worker.js` with `public/` as static assets (`wrangler.jsonc`, `nodejs_compat`). Keys are Worker secrets:
+`npm run push-secrets` copies the subnet keys from your `.env` (values go straight from the file to `wrangler secret bulk`), and
+`SETTLEMENT_SIGNING_SECRET` is a random value set once. On Workers the clock only advances across network calls, so a stage that made none shows 0 ms.
+
 ## API
 
 | Method | Path | Answer |
@@ -142,6 +196,9 @@ replace or keep the key, run `npm run check-keys`, and the stage turns live on t
 | `POST` | `/api/ticket/verify` | checks a settlement ticket's HMAC and expiry |
 | `GET` | `/api/subnets` | the live Finney identity check for the six NetUIDs |
 | `GET` | `/api/health`, `/api/scenarios` | which keys are set; the demo scenarios |
+| `GET` | `/api/adversarial` | the three Adversarial Replay attack invoices |
+| `GET` | `/api/dallopay` | live read of `dallopay.com/api/v1/assets` (open payment rails, latency) |
+| `GET` | `/api/proofs`, `/anchor` | the frozen Base Sepolia proof records; the wallet page that sends them |
 
 The service never holds funds or keys. An approved run returns x402 "exact" payment requirements (USDC on Base, EIP-3009).
 The payer's wallet signs `transferWithAuthorization`, and a facilitator settles it.
@@ -185,6 +242,10 @@ DalloPay (payment links, wallets, the `/api/pay/:id` endpoint) existed before th
 
 ```
 src/server.js          HTTP server: UI, JSON/SSE API, x402 pay endpoint
+src/worker.js          the same API as a Cloudflare Worker (static UI from public/)
+src/memo.js            Base Sepolia memos and the exact report fields the SHA-256 covers
+src/anchor.js          /anchor: send the frozen proofs from a browser wallet
+proofs/                the two frozen proof records (+ tx hashes once sent)
 src/pipeline.js        DalloPay link read, stage order, report, Markdown
 src/dallopay-link.js   DalloPay public link → invoice, link gates
 src/policy.js          APPROVE / REVIEW / BLOCK fusion
@@ -192,7 +253,7 @@ src/x402.js            payment requirements, atomic units, HMAC ticket
 src/subnets/sn*.js     one file per subnet stage (live call + labelled fallback); sn50-realized.js = SN50 realized paths
 src/lib/chain.js       Finney registry read over JSON-RPC (xxhash/SCALE, no SDK)
 public/                Web UI
-scripts/               scenario run, replay recording, static build, key setup and key check
+scripts/               verify.mjs (judge self-check), freeze/attach proofs, scenario run, replay recording, static build, keys
 docs/                  GTM summary, demo video script, live test record, demo film
 video/                 demo film: Remotion composition, footage, narration and sound scripts
 test/                  offline tests

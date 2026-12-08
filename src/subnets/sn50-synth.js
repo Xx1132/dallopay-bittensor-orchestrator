@@ -53,7 +53,21 @@ async function spot(ctx, invoice) {
   if (VOLATILE[invoice.invoice_currency]) ids.add(VOLATILE[invoice.invoice_currency]);
   const url = `${ctx.cfg.marketDataUrl}?ids=${[...ids].join(',')}&vs_currencies=usd,eur,krw,jpy,gbp,sgd`;
   const r = await loggedFetch(ctx.log, { stage: 'C', subnet: 'market data (CoinGecko)', netuid: null, mode: 'live', call: 'simple/price' }, url, {}, ctx.cfg.stageTimeoutMs, ctx.fetch);
-  return r.ok ? r.data : null;
+  if (r.ok && r.data && Object.keys(r.data).length) return r.data;
+  // CoinGecko often refuses shared cloud IPs (e.g. a Worker): read the USD spot from Coinbase instead.
+  return coinbaseSpot(ctx, [...ids]);
+}
+
+const COINBASE = { 'usd-coin': 'USDC', tether: 'USDT', dai: 'DAI', 'paypal-usd': 'PYUSD', 'euro-coin': 'EURC', ethereum: 'ETH', bitcoin: 'BTC', solana: 'SOL', bittensor: 'TAO' };
+async function coinbaseSpot(ctx, ids) {
+  const out = {};
+  await Promise.all(ids.filter((id) => COINBASE[id]).map(async (id) => {
+    const r = await loggedFetch(ctx.log, { stage: 'C', subnet: 'market data (Coinbase)', netuid: null, mode: 'live', call: `prices/${COINBASE[id]}-USD/spot` },
+      `https://api.coinbase.com/v2/prices/${COINBASE[id]}-USD/spot`, {}, ctx.cfg.stageTimeoutMs, ctx.fetch);
+    const usd = Number(r.data?.data?.amount);
+    if (r.ok && usd > 0) out[id] = { usd };
+  }));
+  return Object.keys(out).length ? out : null;
 }
 
 export function toUsd(invoice, px, sn50Price = null) {
@@ -63,6 +77,31 @@ export function toUsd(invoice, px, sn50Price = null) {
   const live = px?.['usd-coin']?.[c?.toLowerCase()];
   if (live) return a / live;
   return STATIC_FX[c] ? a * STATIC_FX[c] : a;
+}
+
+/** A conversion rate written into the request: "1 ETH = 9,800 USDC", "rate 9800 USDC/ETH", "ETH/USD 9,800". */
+export function quotedRate(text) {
+  const t = String(text || '');
+  const num = (s) => Number(String(s).replace(/,/g, ''));
+  let m = t.match(/\b1\s*(ETH|WETH|BTC|WBTC|SOL|TAO)\s*=\s*\$?\s*([\d,]+(?:\.\d+)?)\s*(USDC|USDT|USD)?/i);
+  if (m) return { asset: m[1].toUpperCase(), price: num(m[2]), quote: (m[3] || 'USD').toUpperCase(), text: m[0] };
+  m = t.match(/\b([\d,]+(?:\.\d+)?)\s*(USDC|USDT|USD)\s*(?:\/|per)\s*(ETH|WETH|BTC|WBTC|SOL|TAO)\b/i);
+  if (m) return { asset: m[3].toUpperCase(), price: num(m[1]), quote: m[2].toUpperCase(), text: m[0] };
+  m = t.match(/\b(ETH|BTC|SOL|TAO)\s*\/\s*(USDC|USDT|USD)\s*(?:rate\s*)?(?:of\s*)?\$?\s*([\d,]+(?:\.\d+)?)/i);
+  if (m) return { asset: m[1].toUpperCase(), price: num(m[3]), quote: m[2].toUpperCase(), text: m[0] };
+  return null;
+}
+
+/** ≥ 15% from the market blocks, ≥ 5% holds for review. */
+export function fxDeviation(quoted, ref) {
+  if (!(ref > 0) || !(quoted?.price > 0)) {
+    return { severity: 'review', deviation: null, signal: () => `invoice quotes ${quoted.text} but no market price to check it against`, text: () => `${quoted.text} could not be checked against a market price` };
+  }
+  const deviation = quoted.price / ref - 1;
+  const pct = `${deviation >= 0 ? '+' : ''}${(deviation * 100).toFixed(1)}%`;
+  const severity = Math.abs(deviation) >= 0.15 ? 'block' : Math.abs(deviation) >= 0.05 ? 'review' : 'ok';
+  const text = (src) => `${quoted.text} is ${pct} vs ${src} $${ref.toFixed(2)}`;
+  return { severity, deviation, text, signal: (src) => `${severity === 'ok' ? '' : '[critical] '}quoted rate ${text(src)}`.trim() };
 }
 
 export function runMarketStage(ctx, invoice) {
@@ -81,9 +120,20 @@ export function runMarketStage(ctx, invoice) {
     } else if (!px?.[VOLATILE[invoice.invoice_currency]]?.usd && VOLATILE[invoice.invoice_currency] && sn50Price) {
       r.signals.push(`USD value from the SN50 realized path's last ${invoice.invoice_currency} price $${sn50Price.toFixed(2)} (spot feed unavailable)`);
     }
+    // A rate written into the invoice ("1 ETH = 9,800 USDC") is checked against the market, never trusted.
+    const quoted = quotedRate(ctx.request?.text);
+    if (quoted) {
+      const ref = px?.[VOLATILE[quoted.asset]]?.usd ?? (quoted.asset === invoice.invoice_currency ? sn50Price : null);
+      const refSource = px?.[VOLATILE[quoted.asset]]?.usd ? 'spot' : 'SN50 realized path';
+      const fx = fxDeviation(quoted, ref);
+      r.signals.unshift(fx.signal(refSource));
+      if (fx.severity === 'block') { r.hardBlock = r.hardBlock || `invoice FX rate manipulated: ${fx.text(refSource)}`; r.risk = 1; }
+      else if (fx.severity === 'review') { r.review = r.review || `invoice FX rate off-market: ${fx.text(refSource)}`; r.risk = Math.min(1, r.risk + 0.3); }
+      r.quotedRate = { ...quoted, reference: ref, referenceSource: ref ? refSource : null, deviation: fx.deviation };
+    }
     return { ...r, amountUsd, pegPrice };
   };
-  const output = (r, extra) => ({ amountUsd: r.amountUsd == null ? null : Math.round(r.amountUsd * 100) / 100, pegPrice: r.pegPrice, adverseMove: r.move, horizonH, ...extra });
+  const output = (r, extra) => ({ amountUsd: r.amountUsd == null ? null : Math.round(r.amountUsd * 100) / 100, pegPrice: r.pegPrice, adverseMove: r.move, horizonH, quotedRate: r.quotedRate ?? null, ...extra });
 
   return runStage(ctx, 'C', {
     hasKey: true, // the SN50 leaderboard is keyless; forecast percentiles need SYNTH_API_KEY

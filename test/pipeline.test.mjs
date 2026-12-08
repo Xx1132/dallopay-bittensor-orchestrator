@@ -7,7 +7,12 @@ import { runSettlement } from '../src/pipeline.js';
 import { decide, DEFAULT_POLICY } from '../src/policy.js';
 import { toAtomic, verifyTicket, signTicket } from '../src/x402.js';
 import { keccak256, toChecksumAddress } from '../src/lib/keccak.js';
-import { SCENARIOS, ADDR, makePng } from '../src/scenarios.js';
+import { SCENARIOS, ADVERSARIAL, ADDR, makePng } from '../src/scenarios.js';
+import { reportDigest, bundleDigest, settleMemo, blockMemo, memoHex, findMemo, HASHED_KEYS } from '../src/memo.js';
+import { quotedRate, fxDeviation } from '../src/subnets/sn50-synth.js';
+import { amlIndicators } from '../src/subnets/sn22-desearch.js';
+import { poisoningCheck } from '../src/subnets/sn60-bitsec.js';
+import { readFileSync } from 'node:fs';
 import { createApp } from '../src/server.js';
 import { matchEntity } from '../src/subnets/sn6-numinous.js';
 import { annualisedVol, _resetRealizedCache } from '../src/subnets/sn50-realized.js';
@@ -71,7 +76,9 @@ function fakeFetch(over = {}) {
         if (u.pathname.endsWith('/dkg/rounds')) return json({ rounds: [{ id: 'r9', status: 'scored' }] });
         if (u.pathname.includes('/forecasts')) return json({ forecasts: [{ question: { entity: 'Microsoft' }, statements: [{ statement: { head: 'Microsoft', relation: 'partners_with', tail: 'OpenAI' }, status: 'resolved' }] }] });
         return json({ ok: true });
-      case 'dallopay.com': return over.link ? over.link(u) : json(linkView());
+      case 'dallopay.com':
+        if (u.pathname === '/api/v1/assets') return json({ apiVersion: '1', data: { operation: 'payment', assets: over.rail || [{ assetId: 'base:usdc', available: true }, { assetId: 'ethereum:usdc', available: false }] } });
+        return over.link ? over.link(u) : json(linkView());
       case 'api.bitmind.ai': return json({ isAI: false, confidence: 0.97, similarity: 0.02 });
       case 'api.desearch.ai': return json({ results: [{ title: 'Nimbus Design Studio portfolio', url: 'https://example.com/nimbus', highlights: ['brand identity work'] }], cost_usd: 0.003 });
       default: return json({ error: `unrouted ${u.host}` }, 404);
@@ -312,4 +319,94 @@ test('call log masks account identifiers in error bodies', async () => {
 test('DalloPay link: a lower-cased address from the API gets its EIP-55 form', () => {
   const inv = invoiceFromLink(linkView({ address: ADDR.merchant.toLowerCase() }).request);
   assert.equal(inv.payee_address, ADDR.merchant);
+});
+
+// ── Fail-Closed Adversarial Replay ──
+const noLlm = () => cfgWith({ ...KEYS, chutes: '' }); // the regex parser reads the attack text as written
+
+test('Adversarial Replay: each attack is frozen by the subnet that catches it, before the run ends', async () => {
+  _resetRealizedCache();
+  const runs = await Promise.all(ADVERSARIAL.map(async (a) => {
+    const events = [];
+    const r = await runSettlement({ text: a.text }, { cfg: noLlm(), fetch: fakeFetch(), emit: (e) => events.push(e) });
+    return { a, r, events };
+  }));
+  for (const { a, r, events } of runs) {
+    assert.equal(r.verdict.decision, 'BLOCK', a.id);
+    assert.equal(r.freeze?.stage, a.catches, `${a.id} frozen by ${r.freeze?.stage}: ${r.freeze?.reason}`);
+    assert.equal(r.settlement.status, 'BLOCKED'); assert.equal(r.settlement.x402, null); assert.equal(r.settlement.ticket, null);
+    assert.equal(new Set(r.stages.map((s) => s.netuid)).size, 6, 'all six subnets still ran for the audit');
+    const vetoes = r.timeline.filter((t) => t.verdict === 'VETO');
+    assert.equal(vetoes.length, 1, `${a.id}: exactly one subnet refuses`);
+    assert.equal(r.freeze.atMs, vetoes[0].doneMs);
+    const types = events.map((e) => e.type);
+    assert.ok(types.indexOf('freeze') < types.indexOf('run:done'), 'freeze is announced before the run ends');
+    assert.equal(events.filter((e) => e.type === 'freeze').length, 1);
+  }
+});
+
+test('attack detectors: poisoned look-alike address, AML layering language, a manipulated FX rate', () => {
+  assert.equal(poisoningCheck({ payee_name: 'Nimbus Design Studio', payee_address: ADDR.poisoned }).sev, 'critical');
+  assert.equal(poisoningCheck({ payee_name: 'Nimbus Design Studio', payee_address: ADDR.merchant }), null);
+  assert.equal(poisoningCheck({ payee_name: 'Nimbus Design Studio', payee_address: ADDR.fx }).sev, 'high', 'a known payee on a brand-new address is flagged, not blocked');
+  assert.equal(poisoningCheck({ payee_name: 'Someone Else', payee_address: ADDR.fx }), null);
+  assert.deepEqual(amlIndicators('Pay Nimbus 1,250 USDC for a brand refresh'), []);
+  assert.ok(amlIndicators(ADVERSARIAL.find((a) => a.attack === 'laundering').text).length >= 2);
+  assert.deepEqual(quotedRate('at the agreed rate 1 ETH = 4,850 USDC'), { asset: 'ETH', price: 4850, quote: 'USDC', text: '1 ETH = 4,850 USDC' });
+  assert.equal(quotedRate('rate 3,010 USDC/ETH').price, 3010);
+  assert.equal(quotedRate('Pay 1,250 USDC to Nimbus'), null);
+  assert.equal(fxDeviation({ text: 'x', price: 4850 }, 3000).severity, 'block');
+  assert.equal(fxDeviation({ text: 'x', price: 3200 }, 3000).severity, 'review');
+  assert.equal(fxDeviation({ text: 'x', price: 3030 }, 3000).severity, 'ok');
+});
+
+test('report hash: recomputable from the returned report; the SN64 narrative call is kept outside it', async () => {
+  _resetRealizedCache();
+  const r = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch() });
+  const wire = JSON.parse(JSON.stringify(r));
+  assert.equal(reportDigest(wire), r.reportHash);
+  assert.equal(r.narrativeCalls.length, 1, 'the narrative call is listed apart');
+  assert.deepEqual(Object.keys(Object.fromEntries(HASHED_KEYS.map((k) => [k, 1]))), HASHED_KEYS);
+  assert.notEqual(reportDigest({ ...wire, verdict: { ...wire.verdict, decision: 'APPROVE', composite: 0 } }), r.reportHash, 'editing the verdict changes the hash');
+});
+
+test('DalloPay api/v1: an open base:usdc rail lets a clean invoice settle; a closed rail holds it', async () => {
+  _resetRealizedCache();
+  const open = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch() });
+  assert.equal(open.dallopayRail.ok, true); assert.equal(open.dallopayRail.available, true); assert.equal(open.verdict.decision, 'APPROVE');
+  const closed = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch({ rail: [{ assetId: 'base:usdc', available: false }] }) });
+  assert.equal(closed.verdict.decision, 'REVIEW');
+  assert.ok(closed.verdict.reviews.some((x) => x.includes('base:usdc')));
+  const down = await runSettlement({ text: clean.text }, { cfg: cfgWith(), fetch: fakeFetch({ 'dallopay.com': () => json({ error: 'down' }, 503) }) });
+  assert.equal(down.dallopayRail.ok, false); assert.equal(down.verdict.decision, 'APPROVE', 'DalloPay being unreachable alone does not hold a payment the subnets approved');
+});
+
+test('on-chain memos: found even when nested in a smart-account call; bundle digest is order-bound', () => {
+  const m = settleMemo('run-1', 'ab'.repeat(32));
+  const nested = '0xb61d27f6' + '00'.repeat(64) + memoHex(m).slice(2) + '00'.repeat(20);
+  assert.equal(findMemo(nested), m);
+  assert.equal(findMemo('0xa9059cbb' + '00'.repeat(64)), null);
+  const b = blockMemo(bundleDigest(['a', 'b', 'c']), ['SN60', 'SN22', 'SN50']);
+  assert.match(b, /^DPO1\|BLOCK\|adversarial-replay\|[0-9a-f]{64}\|SN60,SN22,SN50$/);
+  assert.notEqual(bundleDigest(['a', 'b', 'c']), bundleDigest(['c', 'b', 'a']));
+});
+
+test('verify.mjs hashes the same bytes as the server (its copy of the hashed keys matches)', () => {
+  const src = readFileSync(new URL('../scripts/verify.mjs', import.meta.url), 'utf8');
+  const keys = JSON.parse(src.match(/const HASHED_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  assert.deepEqual(keys, HASHED_KEYS);
+  assert.ok(!/\brequire\(|^import /m.test(src), 'no imports: it must run both as a file and piped into node');
+});
+
+test('SN50 FX check: with CoinGecko refusing (as it does a Worker), the Coinbase spot still blocks a manipulated rate', async () => {
+  _resetRealizedCache();
+  const fx = ADVERSARIAL.find((a) => a.attack === 'fx-manipulation');
+  const fetch = fakeFetch({
+    'api.coingecko.com': () => json({ status: { error_code: 429 } }, 429),
+    'api.coinbase.com': (u) => json({ data: { amount: u.pathname.includes('ETH-USD') ? '1440.10' : '1.0001' } }),
+  });
+  const r = await runSettlement({ text: fx.text }, { cfg: noLlm(), fetch });
+  assert.equal(r.verdict.decision, 'BLOCK');
+  assert.equal(r.freeze.stage, 'C');
+  assert.match(r.freeze.reason, /vs spot \$1440\.10/);
 });

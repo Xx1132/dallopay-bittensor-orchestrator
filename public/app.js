@@ -152,4 +152,74 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
   $('#scenarios').innerHTML = scenarios.map((s, i) => `<button class="chip" data-i="${i}">${esc(s.title)}<span class="exp">${esc(s.expect)}</span></button>`).join('');
   $('#scenarios').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) loadScenario(scenarios[b.dataset.i]); });
   if (scenarios[0]) loadScenario(scenarios[0]);
+  dallopayBadge(); proofLine();
 })();
+
+// ── DalloPay live badge: dallopay.com/api/v1 read through the orchestrator ──
+async function dallopayBadge() {
+  const el = $('#dp-badge'); const b = el.querySelector('b');
+  if (replay) { b.textContent = 'recorded runs'; return; }
+  try {
+    const r = await (await fetch('/api/dallopay')).json();
+    if (!r.ok) throw new Error(r.error || `HTTP ${r.status}`);
+    el.className = 'dp-badge live';
+    b.textContent = `LIVE · ${r.assetCount} assets · ${r.available ? 'base:usdc rail open' : 'base:usdc rail closed'} · ${r.latencyMs} ms`;
+    el.title = `GET ${r.endpoint} → HTTP ${r.status}, apiVersion ${r.apiVersion}. Open payment rails: ${r.openRails.join(', ') || 'none'}`;
+  } catch (e) { el.className = 'dp-badge down'; b.textContent = `unreachable (${String(e.message).slice(0, 40)})`; }
+}
+
+// ── Fail-Closed Adversarial Replay ──
+const LANE = { A: 'A·SN64 Chutes', B: 'B·SN60 Bitsec', C: 'C·SN50 Synth', D: 'D·SN34 BitMind', E: 'E·SN22 Desearch', F: 'F·SN6 Numinous' };
+function attackCard(a, st) {
+  const span = Math.max(500, st.end || 0, ...Object.values(st.lanes).map((l) => l.done ?? l.start ?? 0));
+  const pct = (ms) => `${Math.min(100, (ms / span) * 100).toFixed(2)}%`;
+  const lanes = Object.keys(LANE).map((k) => {
+    const l = st.lanes[k];
+    const bar = l ? `<i class="${l.verdict || ''}${st.freeze && l.done > st.freeze.atMs && l.verdict !== 'VETO' ? ' after' : ''}" style="left:${pct(l.start)};width:${l.done != null ? `max(3px, ${pct(l.done - l.start)})` : '3px'}"></i>` : '';
+    const cut = st.freeze ? `<span class="cut" style="left:${pct(st.freeze.atMs)}"></span>` : '';
+    return `<div class="lane"><span class="nm">${LANE[k]}</span><div class="track">${bar}${cut}</div><span class="t">${l?.done != null ? `${l.verdict === 'VETO' ? '⛔ ' : ''}${l.done} ms` : l ? '…' : ''}</span></div>`;
+  }).join('');
+  const status = st.freeze ? `FROZEN at ${st.freeze.atMs} ms by SN${st.freeze.netuid} ${esc(st.freeze.subnet)}` : st.report ? esc(st.report.verdict.decision) : 'running…';
+  return `<article class="atk ${st.freeze ? 'frozen' : ''}"><h3>${esc(a.title)}</h3><div class="st">${status}</div>${lanes}
+    ${st.freeze ? `<div class="why">⛔ ${esc(st.freeze.reason)}</div>` : ''}
+    ${st.report ? `<div class="hash">decision ${esc(st.report.verdict.decision)} · settlement ${esc(st.report.settlement.status)} · report sha256 ${esc(st.report.reportHash)}</div>` : ''}</article>`;
+}
+
+async function adversarialReplay() {
+  const btn = $('#attack'); btn.disabled = true; btn.textContent = 'Throwing 3 attacks at 6 subnets…';
+  let attacks;
+  try { attacks = replay ? null : await (await fetch('/api/adversarial')).json(); } catch { attacks = null; }
+  const fz = $('#freeze');
+  if (!attacks) { fz.hidden = false; fz.innerHTML = '<span class="meta">The replay needs the live API (npm start or the deployed Worker).</span>'; btn.disabled = false; btn.textContent = '▶ Adversarial Attack Replay'; return; }
+  const states = attacks.map(() => ({ lanes: {}, freeze: null, report: null, end: 0 }));
+  const t0 = performance.now(); let first = null;
+  const draw = () => {
+    $('#attack-lanes').innerHTML = attacks.map((a, i) => attackCard(a, states[i])).join('');
+    const frozen = states.filter((s) => s.freeze).length;
+    fz.hidden = false;
+    fz.innerHTML = first
+      ? `<div class="big">SETTLEMENT FROZEN · ${frozen}/${attacks.length} attacks stopped</div><div class="meta">first refusal: SN${first.netuid} ${esc(first.subnet)} at ${first.atMs} ms (${Math.round(first.wall)} ms after launch) · no x402 payment requirements issued · every other stage still finishes for the audit</div>`
+      : `<div class="meta">Running ${attacks.length} attacks × 6 subnets in parallel…</div>`;
+  };
+  draw();
+  await Promise.all(attacks.map((a, i) => streamRun({ text: a.text }, (ev) => {
+    const s = states[i];
+    if (ev.type === 'stage:start') s.lanes[ev.stage] = { start: ev.atMs ?? 0 };
+    if (ev.type === 'stage:done') { const l = s.lanes[ev.stage] || (s.lanes[ev.stage] = { start: 0 }); l.done = ev.atMs ?? 0; l.verdict = ev.result.hardBlock ? 'VETO' : ev.result.review ? 'REVIEW' : 'PASS'; s.end = Math.max(s.end, l.done); }
+    if (ev.type === 'freeze') { s.freeze = ev; if (!first) first = { ...ev, wall: performance.now() - t0 }; }
+    if (ev.type === 'run:done') { s.report = ev.report; s.end = Math.max(s.end, ...(ev.report.timeline || []).map((t) => t.doneMs || 0)); }
+    if (ev.type === 'error') s.report = { verdict: { decision: 'ERROR' }, settlement: { status: ev.message }, reportHash: '—' };
+    draw();
+  }).catch((e) => { states[i].report = { verdict: { decision: 'ERROR' }, settlement: { status: e.message }, reportHash: '—' }; draw(); })));
+  fz.insertAdjacentHTML('beforeend', '<div class="legend2"><span><i style="background:var(--green)"></i>pass</span><span><i style="background:var(--amber)"></i>review</span><span><i style="background:var(--red)"></i>veto → freeze</span><span><i style="background:var(--green);background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.35) 0 4px,transparent 4px 8px)"></i>finished after the freeze (audit only)</span><span>times are server ms from the run start; on Cloudflare Workers the clock only moves across network calls, so a stage that needed none shows 0 ms</span></div>');
+  btn.disabled = false; btn.textContent = '▶ Run the replay again';
+}
+
+async function proofLine() {
+  try {
+    const p = await (await fetch('/api/proofs')).json();
+    const link = (x, label) => (x?.txHash ? `<a href="https://sepolia.basescan.org/tx/${esc(x.txHash)}" target="_blank" rel="noopener">${label}</a>` : `${label} (not on-chain yet, <a href="/anchor">anchor</a>)`);
+    $('#attack-proof').innerHTML = `On-chain record of a recorded replay: ${link(p.block, 'Base Sepolia block audit log')} (memo ${esc(p.block?.memo || '—')}) · ${link(p.settle, 'Base Sepolia settlement')} · check both from a terminal: <code>curl -sL https://raw.githubusercontent.com/Xx1132/dallopay-bittensor-orchestrator/main/scripts/verify.mjs | node</code>`;
+  } catch { /* static host */ }
+}
+$('#attack').addEventListener('click', adversarialReplay);

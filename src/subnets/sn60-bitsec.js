@@ -5,6 +5,7 @@
 import { loggedFetch } from '../lib/calllog.js';
 import { checksumStatus } from '../lib/keccak.js';
 import { runStage, meta } from './stage.js';
+import { KNOWN_PAYEES } from '../data.js';
 
 const SELECTORS = { a9059cbb: 'transfer', '095ea7b3': 'approve', '23b872dd': 'transferFrom', d505accf: 'permit', '39509351': 'increaseAllowance', a22cb465: 'setApprovalForAll' };
 const EIP1967_IMPL = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
@@ -49,6 +50,26 @@ export function analyseMemo(memo, invoice = {}) {
   return { findings, risk, hardBlock: crit ? crit.msg : null };
 }
 
+/**
+ * Address poisoning: the payer's book already holds an address for this payee, and the invoice
+ * carries a different one that copies its first and last hex characters (what a wallet UI shows).
+ */
+export function poisoningCheck(invoice, book = KNOWN_PAYEES) {
+  const addr = String(invoice.payee_address || '').toLowerCase();
+  const name = String(invoice.payee_name || '').toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(addr)) return null;
+  for (const p of book) {
+    const known = p.address.toLowerCase();
+    if (known === addr) return null;
+    const lookalike = known.slice(2, 6) === addr.slice(2, 6) && known.slice(-4) === addr.slice(-4);
+    const sameName = name && name.includes(p.name.toLowerCase());
+    if (lookalike) return { sev: 'critical', msg: `address poisoning: ${short(addr)} imitates ${p.name}'s known address ${short(known)} (same first/last 4 hex)` };
+    if (sameName) return { sev: 'high', msg: `payee "${p.name}" is known at ${short(known)}, invoice asks for a new address ${short(addr)}` };
+  }
+  return null;
+}
+const short = (a) => `${a.slice(0, 10)}…${a.slice(-4)}`;
+
 async function evm(ctx, method, params) {
   const r = await loggedFetch(ctx.log, { stage: 'B', subnet: 'settlement-chain RPC', netuid: null, mode: 'live', call: method }, ctx.cfg.baseRpc,
     { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) },
@@ -65,6 +86,8 @@ async function recipientChecks(ctx, invoice) {
   if (cs === 'bad_checksum') findings.push({ sev: 'critical', msg: 'EIP-55 checksum mismatch (likely typo or tampered address)' });
   if (cs === 'unchecksummed') findings.push({ sev: 'low', msg: 'address not checksummed' });
   if (/^0x0{40}$/i.test(addr) || /^0x0{30,}/i.test(addr)) findings.push({ sev: 'critical', msg: 'burn / null address' });
+  const poison = poisoningCheck(invoice);
+  if (poison) findings.push(poison);
   if ((invoice.chain || 'base') === 'base') {
     try {
       const [code, impl] = await Promise.all([evm(ctx, 'eth_getCode', [addr, 'latest']), evm(ctx, 'eth_getStorageAt', [addr, EIP1967_IMPL, 'latest'])]);

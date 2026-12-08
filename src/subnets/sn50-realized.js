@@ -15,7 +15,8 @@ import { meta } from './stage.js';
 const STEP_S = 300; const LENGTH_S = 86400;
 const PER_YEAR = (365 * 86400) / STEP_S;
 const CACHE_MS = 30 * 60 * 1000;
-const DISK = new URL('../../.cache/sn50.json', import.meta.url);
+let DISK = null;
+try { DISK = new URL('../../.cache/sn50.json', import.meta.url); } catch { /* no file system (Workers) */ }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const state = new Map(); // asset → { value, at, starts, listedAt, cursor, missing:Set, busy }

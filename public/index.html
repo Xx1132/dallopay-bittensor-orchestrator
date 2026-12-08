@@ -16,8 +16,24 @@
         <p>Natural-language payment or DalloPay link → 6 Bittensor subnets → x402 authorisation or block, with an auditable evidence report.</p>
       </div>
     </div>
-    <div id="health" class="health" aria-live="polite"></div>
+    <div class="top-right">
+      <a id="dp-badge" class="dp-badge" href="https://dallopay.com/api/v1/assets?operation=payment" target="_blank" rel="noopener" title="DalloPay's live public API, read on every run"><span class="dot"></span><span>dallopay.com/api/v1</span><b>connecting…</b></a>
+      <div id="health" class="health" aria-live="polite"></div>
+    </div>
   </header>
+
+  <section class="panel attack" aria-labelledby="atk-h">
+    <div class="attack-head">
+      <div>
+        <h2 id="atk-h">Fail-Closed Adversarial Replay</h2>
+        <p class="muted">Three malicious invoices (poisoned phishing address, laundering instructions, manipulated FX rate) go to all six subnets at once. The first subnet that refuses freezes that settlement on the spot. Nothing is paid.</p>
+      </div>
+      <button id="attack" class="danger">▶ Adversarial Attack Replay</button>
+    </div>
+    <div id="freeze" class="freeze" role="status" aria-live="polite" hidden></div>
+    <div id="attack-lanes" class="attack-lanes"></div>
+    <div id="attack-proof" class="attack-proof"></div>
+  </section>
 
   <main class="grid">
     <section class="panel input" aria-labelledby="req-h">

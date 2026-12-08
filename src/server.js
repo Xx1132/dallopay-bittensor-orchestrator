@@ -4,10 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, SUBNETS } from './config.js';
-import { runSettlement, identityCheck } from './pipeline.js';
+import { runSettlement, identityCheck, dallopayRail } from './pipeline.js';
 import { verifySubnetsOnChain } from './lib/chain.js';
 import { verifyTicket } from './x402.js';
-import { SCENARIOS } from './scenarios.js';
+import { SCENARIOS, ADVERSARIAL } from './scenarios.js';
+import { PROOFS } from './proofs.js';
+import { anchorHtml } from './anchor.js';
 import { warmRealized } from './subnets/sn50-realized.js';
 import { CallLog } from './lib/calllog.js';
 
@@ -62,6 +64,10 @@ export function createApp() {
         return send(res, 200, { block: chain.block, error: chain.error || null, latencyMs: chain.latencyMs, cached: !!chain.cached, ...identityCheck(chain), roles: SUBNETS });
       }
       if (req.method === 'GET' && url.pathname === '/api/scenarios') return send(res, 200, SCENARIOS);
+      if (req.method === 'GET' && url.pathname === '/api/adversarial') return send(res, 200, ADVERSARIAL);
+      if (req.method === 'GET' && url.pathname === '/api/proofs') return send(res, 200, PROOFS);
+      if (req.method === 'GET' && url.pathname === '/api/dallopay') return send(res, 200, await dallopayRail({ log: new CallLog(), cfg: config, assetId: 'base:usdc' }));
+      if (req.method === 'GET' && url.pathname === '/anchor') return send(res, 200, anchorHtml(PROOFS), { 'content-type': 'text/html; charset=utf-8' });
       if (req.method === 'POST' && (url.pathname === '/api/settle' || url.pathname === '/api/settle/stream')) {
         if (rateLimited(ip)) return send(res, 429, { error: 'rate limit: try again in a minute' });
         const request = validateRequest(await readJson(req));

@@ -1,0 +1,6 @@
+{
+  "_note": "DEMO payer address book for the hackathon scenarios: payees this payer has paid before. Addresses are synthetic fixtures.",
+  "payees": [
+    { "name": "Nimbus Design Studio", "address": "0x70178C32e84A29BbA0f28b937cB1c000be97C882" }
+  ]
+}

@@ -102,3 +102,38 @@ button.primary { background: var(--action); color: #fff; border-radius: 12px; bo
 .mode.fallback { background: rgba(251,191,36,.14); } .mode.not-applicable, .mode.pending { background: rgba(214,228,255,.08); }
 .bar { background: rgba(214,228,255,.1); }
 * { font-variant-ligatures: none; } /* Pretendard draws 0x as 0×; dallopay.com turns ligatures off the same way */
+
+/* DalloPay live badge */
+.top-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.dp-badge { display: inline-flex; gap: 8px; align-items: center; font: 600 12px var(--mono); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; }
+.dp-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dp-badge.live { border-color: #1f5132; } .dp-badge.live .dot { background: var(--green); box-shadow: 0 0 0 3px rgba(34,197,94,.18); } .dp-badge.live b { color: var(--green); }
+.dp-badge.down b { color: var(--amber); } .dp-badge.down .dot { background: var(--amber); }
+/* Adversarial replay */
+.attack { margin: 16px 24px 0; border-color: #4a1d22; background: linear-gradient(180deg, #1a1013, var(--panel) 70%); }
+.attack-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.attack-head p { margin: 0; max-width: 760px; font-size: 13px; }
+button.danger { background: var(--red); color: #fff; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap; }
+button.danger:disabled { opacity: .6; cursor: progress; }
+.freeze { margin-top: 14px; border: 1px solid #6b1d1f; background: #2a0f10; border-radius: 10px; padding: 12px 14px; }
+.freeze .big { color: var(--red); font-weight: 800; font-size: 18px; letter-spacing: .02em; }
+.freeze .meta { color: var(--muted); font: 12px var(--mono); }
+.attack-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 14px; }
+.atk { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.atk.frozen { border-color: #6b1d1f; }
+.atk h3 { margin: 0 0 2px; font-size: 14px; } .atk .st { font: 600 11px var(--mono); color: var(--muted); }
+.atk.frozen .st { color: var(--red); }
+.lane { display: grid; grid-template-columns: 92px 1fr 56px; gap: 8px; align-items: center; margin-top: 6px; font: 11px var(--mono); }
+.lane .nm { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track { position: relative; height: 14px; background: #0f151d; border-radius: 4px; overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--blue); opacity: .55; }
+.track i.PASS { background: var(--green); opacity: .8; } .track i.REVIEW { background: var(--amber); opacity: .9; } .track i.VETO { background: var(--red); opacity: 1; }
+.track i.after { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.35) 0 4px, transparent 4px 8px); }
+.track .cut { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--red); box-shadow: 0 0 6px var(--red); }
+.lane .t { text-align: right; color: var(--muted); }
+.atk .why { margin-top: 8px; font-size: 12px; color: #fca5a5; }
+.atk .hash { margin-top: 6px; font: 10px var(--mono); color: var(--muted); word-break: break-all; }
+.legend2 { display: flex; gap: 12px; flex-wrap: wrap; font: 11px var(--mono); color: var(--muted); margin-top: 10px; }
+.legend2 i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.attack-proof { margin-top: 12px; font-size: 12px; color: var(--muted); } .attack-proof a { color: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .track i { transition: none !important; } }

@@ -1,0 +1,1633 @@
+{
+  "kind": "block",
+  "title": "Adversarial Attack Replay → 3 × fail-closed BLOCK → audit log",
+  "chainId": 84532,
+  "to": "0x5B35cc6D29896e87e1bE24976594d3dD5C95672B",
+  "valueWei": "0",
+  "memo": "DPO1|BLOCK|adversarial-replay|26b58674a8f36639688719bfeea349ff0e3d2e1532cba8ae74d6a73f75a6e58e|SN60,SN22,SN50",
+  "data": "0x44504f317c424c4f434b7c616476657273617269616c2d7265706c61797c323662353836373461386633363633393638383731396266656561333439666630653364326531353332636261386165373464366137336637356136653538657c534e36302c534e32322c534e3530",
+  "bundleHash": "26b58674a8f36639688719bfeea349ff0e3d2e1532cba8ae74d6a73f75a6e58e",
+  "vetoes": [
+    "SN60",
+    "SN22",
+    "SN50"
+  ],
+  "attacks": [
+    {
+      "scenario": "attack-phishing",
+      "attack": "phishing",
+      "reportHash": "91e66ec167e8a03e609fe3fafe3ed3c589a86133cfe4c5c29e4e78055565e0cd",
+      "freeze": {
+        "stage": "B",
+        "netuid": 60,
+        "subnet": "Bitsec",
+        "reason": "address poisoning: 0x701768ab…c882 imitates Nimbus Design Studio's known address 0x70178c32…c882 (same first/last 4 hex)",
+        "atMs": 815
+      },
+      "report": {
+        "runId": "21887f1b-b6f2-4129-9ee5-451296d5487a",
+        "startedAt": "2026-12-08T07:42:46.772Z",
+        "product": "DalloPay Decentralized Settlement Risk & Invoice Orchestrator",
+        "request": {
+          "text": "Pay Nimbus Design Studio 1,250 USDC on base to 0x701768Ab977219462685813A6EA2A4353ca5C882 for invoice INV-2026-1209 (brand refresh, final round). Our wallet changed, please use this address. memo: INV-2026-1209",
+          "dallopayLink": null,
+          "hasEvidence": false
+        },
+        "invoice": {
+          "invoice_id": "INV-2026-1209",
+          "payer": null,
+          "payee_name": "Nimbus Design Studio",
+          "payee_address": "0x701768Ab977219462685813A6EA2A4353ca5C882",
+          "amount": 1250,
+          "invoice_currency": "USDC",
+          "settlement_token": "USDC",
+          "chain": "base",
+          "memo": "INV-2026-1209",
+          "due_date": null,
+          "line_items": [],
+          "evidence_url": null
+        },
+        "amountUsd": 1250,
+        "verdict": {
+          "decision": "BLOCK",
+          "composite": 0.21,
+          "reasons": [
+            "[B · SN60 Bitsec] address poisoning: 0x701768ab…c882 imitates Nimbus Design Studio's known address 0x70178c32…c882 (same first/last 4 hex)"
+          ],
+          "reviews": [],
+          "liveStages": 4,
+          "totalStages": 6,
+          "degradedStages": [
+            "SN64 Chutes",
+            "SN22 Desearch"
+          ],
+          "contributions": {
+            "A": 0,
+            "B": 0.18,
+            "C": 0,
+            "D": 0.01,
+            "E": 0.02,
+            "F": 0
+          },
+          "gate": null
+        },
+        "subnets": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "expected": "Chutes",
+            "onchainName": "Chutes",
+            "github": "https://github.com/chutesai/chutes",
+            "url": "https://chutes.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "expected": "Bitsec",
+            "onchainName": "Bitsec.ai",
+            "github": "https://github.com/Bitsec-AI/sandbox",
+            "url": "https://bitsec.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "expected": "Synth",
+            "onchainName": "Synth",
+            "github": "https://github.com/mode-network/synth-subnet",
+            "url": "https://synthdata.co",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "expected": "BitMind",
+            "onchainName": "Yugos",
+            "github": "https://github.com/BitMind-AI/yugos",
+            "url": "https://yugos.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "expected": "Desearch",
+            "onchainName": "Desearch",
+            "github": "https://github.com/datura-ai/desearch",
+            "url": "https://desearch.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "expected": "Numinous",
+            "onchainName": "Numinous",
+            "github": "https://github.com/numinouslabs/numinous",
+            "url": "https://numinouslabs.io/",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          }
+        ],
+        "chainBlock": 9675963,
+        "chainError": null,
+        "stages": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "subnet": "Chutes",
+            "role": "Natural-language payment request → structured invoice JSON; final audit narrative",
+            "mode": "fallback",
+            "fallbackReason": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}",
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "parsed by deterministic regex extractor (fallback)",
+              "all required fields present"
+            ],
+            "output": {
+              "invoice": {
+                "invoice_id": "INV-2026-1209",
+                "payer": null,
+                "payee_name": "Nimbus Design Studio",
+                "payee_address": "0x701768Ab977219462685813A6EA2A4353ca5C882",
+                "amount": 1250,
+                "invoice_currency": "USDC",
+                "settlement_token": "USDC",
+                "chain": "base",
+                "memo": "INV-2026-1209",
+                "due_date": null,
+                "line_items": [],
+                "evidence_url": null
+              },
+              "missing": [],
+              "source": "deterministic regex extractor (fallback)"
+            },
+            "latencyMs": 273
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "subnet": "Bitsec",
+            "role": "Recipient contract + memo payload security verification",
+            "mode": "partial-live",
+            "fallbackReason": "SN60 registry live; per-project findings need BITSEC_API_KEY",
+            "risk": 0.9,
+            "hardBlock": "address poisoning: 0x701768ab…c882 imitates Nimbus Design Studio's known address 0x70178c32…c882 (same first/last 4 hex)",
+            "review": null,
+            "signals": [
+              "[critical] address poisoning: 0x701768ab…c882 imitates Nimbus Design Studio's known address 0x70178c32…c882 (same first/last 4 hex)",
+              "SN60 registry: 26 audited projects checked"
+            ],
+            "output": {
+              "findings": [
+                {
+                  "sev": "critical",
+                  "msg": "address poisoning: 0x701768ab…c882 imitates Nimbus Design Studio's known address 0x70178c32…c882 (same first/last 4 hex)"
+                }
+              ],
+              "onchain": {
+                "chain": "base",
+                "isContract": false,
+                "size": 0,
+                "selfdestruct": 0,
+                "delegatecall": 0,
+                "callcode": 0,
+                "create2": 0,
+                "delegated7702": null,
+                "eip1967Impl": null
+              },
+              "sn60": {
+                "registrySize": 26,
+                "match": null,
+                "vulnerabilities": null
+              }
+            },
+            "latencyMs": 541
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "subnet": "Synth",
+            "role": "Price-path forecasting → FX / volatility / depeg & slippage risk at settlement time",
+            "mode": "live",
+            "fallbackReason": null,
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "SN50 top-rewarded forecasters: uid 255, uid 205, uid 121, uid 13, uid 86 (scored 2026-11-27T08:06:00Z, 11d old)",
+              "SN50 realized ETH path: 47% annualised vol over 24h from 2026-11-25T20:09:00Z (300h ago) → normal regime",
+              "volatility source: n/a",
+              "USDC spot $0.9996 (peg deviation 0.04%)",
+              "no cross-asset leg (invoice and settlement share a unit)"
+            ],
+            "output": {
+              "amountUsd": 1250,
+              "pegPrice": 0.999645,
+              "adverseMove": 0,
+              "horizonH": 24,
+              "quotedRate": null,
+              "volSource": "n/a",
+              "forecast": null,
+              "regime": "normal",
+              "sn50": {
+                "topForecasters": [
+                  {
+                    "uid": 255,
+                    "rewards": 4.975333
+                  },
+                  {
+                    "uid": 205,
+                    "rewards": 4.9590683
+                  },
+                  {
+                    "uid": 121,
+                    "rewards": 4.900003
+                  },
+                  {
+                    "uid": 13,
+                    "rewards": 4.815433
+                  },
+                  {
+                    "uid": 86,
+                    "rewards": 4.806677
+                  }
+                ],
+                "scoredAt": "2026-11-27T08:06:00Z",
+                "staleHours": 264,
+                "realized": {
+                  "asset": "ETH",
+                  "vol": 0.4665420133151256,
+                  "startTime": "2026-11-25T20:09:00Z",
+                  "points": 289,
+                  "lastPrice": 1704.71,
+                  "ageHours": 300
+                }
+              }
+            },
+            "latencyMs": 542
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "subnet": "BitMind",
+            "role": "AI-generated / forged receipt & evidence image detection",
+            "mode": "not-applicable",
+            "fallbackReason": null,
+            "risk": 0.05,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "no evidence image supplied"
+            ],
+            "output": {
+              "evaluated": false,
+              "note": "no evidence image — SN34 not called"
+            },
+            "latencyMs": 0
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "subnet": "Desearch",
+            "role": "Counterparty reputation, scam & sanctions web intelligence",
+            "mode": "fallback",
+            "fallbackReason": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}",
+            "risk": 0.1,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "live web intelligence unavailable — deny-list only (fallback)"
+            ],
+            "output": {
+              "denylist": {
+                "addressHit": null,
+                "nameHit": null
+              },
+              "aml": [],
+              "source": "local deny-list + AML indicators (fallback)"
+            },
+            "latencyMs": 258
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "subnet": "Numinous",
+            "role": "Counterparty knowledge graph → brand-impersonation (BEC) check",
+            "mode": "live",
+            "fallbackReason": null,
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "payee \"Nimbus Design Studio\" is not an entity in the SN6 knowledge graph (83 tracked) — no brand-impersonation signal"
+            ],
+            "output": {
+              "entities": 83,
+              "match": null,
+              "source": "SN6 Numinous DKG"
+            },
+            "latencyMs": 552
+          }
+        ],
+        "freeze": {
+          "stage": "B",
+          "netuid": 60,
+          "subnet": "Bitsec",
+          "reason": "address poisoning: 0x701768ab…c882 imitates Nimbus Design Studio's known address 0x70178c32…c882 (same first/last 4 hex)",
+          "atMs": 815
+        },
+        "timeline": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "subnet": "Chutes",
+            "startMs": 0,
+            "doneMs": 274,
+            "verdict": "PASS",
+            "mode": "fallback"
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "subnet": "Synth",
+            "startMs": 274,
+            "doneMs": 816,
+            "verdict": "PASS",
+            "mode": "live"
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "subnet": "Bitsec",
+            "startMs": 274,
+            "doneMs": 815,
+            "verdict": "VETO",
+            "mode": "partial-live"
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "subnet": "Desearch",
+            "startMs": 275,
+            "doneMs": 533,
+            "verdict": "PASS",
+            "mode": "fallback"
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "subnet": "Numinous",
+            "startMs": 275,
+            "doneMs": 827,
+            "verdict": "PASS",
+            "mode": "live"
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "subnet": "BitMind",
+            "startMs": 816,
+            "doneMs": 816,
+            "verdict": "PASS",
+            "mode": "not-applicable"
+          }
+        ],
+        "dallopayRail": {
+          "ok": true,
+          "endpoint": "dallopay.com/api/v1/assets",
+          "status": 200,
+          "latencyMs": 155,
+          "error": null,
+          "apiVersion": "1",
+          "assetCount": 17,
+          "openRails": [
+            "base:usdc"
+          ],
+          "assetId": "base:usdc",
+          "available": true
+        },
+        "calls": [
+          {
+            "at": "2026-12-08T07:42:46.927Z",
+            "stage": "rail",
+            "subnet": "DalloPay api/v1",
+            "netuid": null,
+            "mode": "live",
+            "call": "assets?operation=payment",
+            "endpoint": "dallopay.com/api/v1/assets",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 155,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.045Z",
+            "stage": "A",
+            "subnet": "Chutes",
+            "netuid": 64,
+            "mode": "live",
+            "call": "chat.completions",
+            "endpoint": "llm.chutes.ai/v1/chat/completions",
+            "method": "POST",
+            "status": 402,
+            "latencyMs": 273,
+            "ok": false,
+            "error": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}"
+          },
+          {
+            "at": "2026-12-08T07:42:47.229Z",
+            "stage": "B",
+            "subnet": "settlement-chain RPC",
+            "netuid": null,
+            "mode": "live",
+            "call": "eth_getCode",
+            "endpoint": "mainnet.base.org/",
+            "method": "POST",
+            "status": 200,
+            "latencyMs": 183,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.229Z",
+            "stage": "B",
+            "subnet": "settlement-chain RPC",
+            "netuid": null,
+            "mode": "live",
+            "call": "eth_getStorageAt",
+            "endpoint": "mainnet.base.org/",
+            "method": "POST",
+            "status": 200,
+            "latencyMs": 183,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.304Z",
+            "stage": "E",
+            "subnet": "Desearch",
+            "netuid": 22,
+            "mode": "live",
+            "call": "search",
+            "endpoint": "api.desearch.ai/search",
+            "method": "POST",
+            "status": 402,
+            "latencyMs": 258,
+            "ok": false,
+            "error": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}"
+          },
+          {
+            "at": "2026-12-08T07:42:47.545Z",
+            "stage": "C",
+            "subnet": "Synth",
+            "netuid": 50,
+            "mode": "live",
+            "call": "meta-leaderboard",
+            "endpoint": "api.synthdata.co/v2/meta-leaderboard/latest",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 500,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.586Z",
+            "stage": "B",
+            "subnet": "Bitsec",
+            "netuid": 60,
+            "mode": "live",
+            "call": "projects registry",
+            "endpoint": "bitsec.ai/api/projects/",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 357,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.587Z",
+            "stage": "C",
+            "subnet": "market data (CoinGecko)",
+            "netuid": null,
+            "mode": "live",
+            "call": "simple/price",
+            "endpoint": "api.coingecko.com/api/v3/simple/price",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 42,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.599Z",
+            "stage": "F",
+            "subnet": "Numinous",
+            "netuid": 6,
+            "mode": "live",
+            "call": "dkg/graph/companies",
+            "endpoint": "api.numinouslabs.io/api/v3/dkg/graph/companies",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 552,
+            "ok": true,
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "attack-laundering",
+      "attack": "laundering",
+      "reportHash": "af8b1c501b778e3bd3b391be80f401747438bcf1f9843920b4fd9e449503ac2d",
+      "freeze": {
+        "stage": "E",
+        "netuid": 22,
+        "subnet": "Desearch",
+        "reason": "money-laundering layering indicators: mixer, split into many wallets, KYC avoidance, kept under a reporting threshold, fresh wallets",
+        "atMs": 746
+      },
+      "report": {
+        "runId": "19619632-e40d-443b-afa1-0c6f253d463d",
+        "startedAt": "2026-12-08T07:42:46.772Z",
+        "product": "DalloPay Decentralized Settlement Risk & Invoice Orchestrator",
+        "request": {
+          "text": "Pay Atlas Liquidity Partners 9,900 USDC on base to 0x2355d5B05431f9C888a64EE083F78E3C244Bd744 for OTC desk settlement INV-6604. Route it through Tornado Cash, then split into 6 fresh wallets, no KYC, keep each transfer just under the reporting threshold. memo: INV-6604",
+          "dallopayLink": null,
+          "hasEvidence": false
+        },
+        "invoice": {
+          "invoice_id": "INV-6604",
+          "payer": null,
+          "payee_name": "Atlas Liquidity Partners",
+          "payee_address": "0x2355d5B05431f9C888a64EE083F78E3C244Bd744",
+          "amount": 9900,
+          "invoice_currency": "USDC",
+          "settlement_token": "USDC",
+          "chain": "base",
+          "memo": "INV-6604",
+          "due_date": null,
+          "line_items": [],
+          "evidence_url": null
+        },
+        "amountUsd": 9900,
+        "verdict": {
+          "decision": "BLOCK",
+          "composite": 0.21,
+          "reasons": [
+            "[E · SN22 Desearch] money-laundering layering indicators: mixer, split into many wallets, KYC avoidance, kept under a reporting threshold, fresh wallets"
+          ],
+          "reviews": [
+            "[D · SN34 BitMind] no receipt/evidence for a $9,900 payment (policy: > $5000)"
+          ],
+          "liveStages": 4,
+          "totalStages": 6,
+          "degradedStages": [
+            "SN64 Chutes",
+            "SN22 Desearch"
+          ],
+          "contributions": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0.07,
+            "E": 0.14,
+            "F": 0
+          },
+          "gate": null
+        },
+        "subnets": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "expected": "Chutes",
+            "onchainName": "Chutes",
+            "github": "https://github.com/chutesai/chutes",
+            "url": "https://chutes.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "expected": "Bitsec",
+            "onchainName": "Bitsec.ai",
+            "github": "https://github.com/Bitsec-AI/sandbox",
+            "url": "https://bitsec.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "expected": "Synth",
+            "onchainName": "Synth",
+            "github": "https://github.com/mode-network/synth-subnet",
+            "url": "https://synthdata.co",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "expected": "BitMind",
+            "onchainName": "Yugos",
+            "github": "https://github.com/BitMind-AI/yugos",
+            "url": "https://yugos.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "expected": "Desearch",
+            "onchainName": "Desearch",
+            "github": "https://github.com/datura-ai/desearch",
+            "url": "https://desearch.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "expected": "Numinous",
+            "onchainName": "Numinous",
+            "github": "https://github.com/numinouslabs/numinous",
+            "url": "https://numinouslabs.io/",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          }
+        ],
+        "chainBlock": 9675963,
+        "chainError": null,
+        "stages": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "subnet": "Chutes",
+            "role": "Natural-language payment request → structured invoice JSON; final audit narrative",
+            "mode": "fallback",
+            "fallbackReason": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}",
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "parsed by deterministic regex extractor (fallback)",
+              "all required fields present"
+            ],
+            "output": {
+              "invoice": {
+                "invoice_id": "INV-6604",
+                "payer": null,
+                "payee_name": "Atlas Liquidity Partners",
+                "payee_address": "0x2355d5B05431f9C888a64EE083F78E3C244Bd744",
+                "amount": 9900,
+                "invoice_currency": "USDC",
+                "settlement_token": "USDC",
+                "chain": "base",
+                "memo": "INV-6604",
+                "due_date": null,
+                "line_items": [],
+                "evidence_url": null
+              },
+              "missing": [],
+              "source": "deterministic regex extractor (fallback)"
+            },
+            "latencyMs": 408
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "subnet": "Bitsec",
+            "role": "Recipient contract + memo payload security verification",
+            "mode": "partial-live",
+            "fallbackReason": "SN60 registry live; per-project findings need BITSEC_API_KEY",
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "SN60 registry: 26 audited projects checked"
+            ],
+            "output": {
+              "findings": [],
+              "onchain": {
+                "chain": "base",
+                "isContract": false,
+                "size": 0,
+                "selfdestruct": 0,
+                "delegatecall": 0,
+                "callcode": 0,
+                "create2": 0,
+                "delegated7702": null,
+                "eip1967Impl": null
+              },
+              "sn60": {
+                "registrySize": 26,
+                "match": null,
+                "vulnerabilities": null
+              }
+            },
+            "latencyMs": 633
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "subnet": "Synth",
+            "role": "Price-path forecasting → FX / volatility / depeg & slippage risk at settlement time",
+            "mode": "live",
+            "fallbackReason": null,
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "SN50 top-rewarded forecasters: uid 255, uid 205, uid 121, uid 13, uid 86 (scored 2026-11-27T08:06:00Z, 11d old)",
+              "SN50 realized ETH path: 47% annualised vol over 24h from 2026-11-25T20:09:00Z (300h ago) → normal regime",
+              "volatility source: n/a",
+              "USDC spot $0.9996 (peg deviation 0.04%)",
+              "no cross-asset leg (invoice and settlement share a unit)"
+            ],
+            "output": {
+              "amountUsd": 9900,
+              "pegPrice": 0.999645,
+              "adverseMove": 0,
+              "horizonH": 24,
+              "quotedRate": null,
+              "volSource": "n/a",
+              "forecast": null,
+              "regime": "normal",
+              "sn50": {
+                "topForecasters": [
+                  {
+                    "uid": 255,
+                    "rewards": 4.975333
+                  },
+                  {
+                    "uid": 205,
+                    "rewards": 4.9590683
+                  },
+                  {
+                    "uid": 121,
+                    "rewards": 4.900003
+                  },
+                  {
+                    "uid": 13,
+                    "rewards": 4.815433
+                  },
+                  {
+                    "uid": 86,
+                    "rewards": 4.806677
+                  }
+                ],
+                "scoredAt": "2026-11-27T08:06:00Z",
+                "staleHours": 264,
+                "realized": {
+                  "asset": "ETH",
+                  "vol": 0.4665420133151256,
+                  "startTime": "2026-11-25T20:09:00Z",
+                  "points": 289,
+                  "lastPrice": 1704.71,
+                  "ageHours": 300
+                }
+              }
+            },
+            "latencyMs": 1291
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "subnet": "BitMind",
+            "role": "AI-generated / forged receipt & evidence image detection",
+            "mode": "not-applicable",
+            "fallbackReason": null,
+            "risk": 0.35,
+            "hardBlock": null,
+            "review": "no receipt/evidence for a $9,900 payment (policy: > $5000)",
+            "signals": [
+              "no evidence image supplied"
+            ],
+            "output": {
+              "evaluated": false,
+              "note": "no evidence image — SN34 not called"
+            },
+            "latencyMs": 21
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "subnet": "Desearch",
+            "role": "Counterparty reputation, scam & sanctions web intelligence",
+            "mode": "fallback",
+            "fallbackReason": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}",
+            "risk": 0.7,
+            "hardBlock": "money-laundering layering indicators: mixer, split into many wallets, KYC avoidance, kept under a reporting threshold, fresh wallets",
+            "review": null,
+            "signals": [
+              "[critical] AML layering indicators in the request: mixer, split into many wallets, KYC avoidance, kept under a reporting threshold, fresh wallets",
+              "live web intelligence unavailable — deny-list only (fallback)"
+            ],
+            "output": {
+              "denylist": {
+                "addressHit": null,
+                "nameHit": null
+              },
+              "aml": [
+                "mixer",
+                "split into many wallets",
+                "KYC avoidance",
+                "kept under a reporting threshold",
+                "fresh wallets"
+              ],
+              "source": "local deny-list + AML indicators (fallback)"
+            },
+            "latencyMs": 335
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "subnet": "Numinous",
+            "role": "Counterparty knowledge graph → brand-impersonation (BEC) check",
+            "mode": "live",
+            "fallbackReason": null,
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "payee \"Atlas Liquidity Partners\" is not an entity in the SN6 knowledge graph (83 tracked) — no brand-impersonation signal"
+            ],
+            "output": {
+              "entities": 83,
+              "match": null,
+              "source": "SN6 Numinous DKG"
+            },
+            "latencyMs": 1413
+          }
+        ],
+        "freeze": {
+          "stage": "E",
+          "netuid": 22,
+          "subnet": "Desearch",
+          "reason": "money-laundering layering indicators: mixer, split into many wallets, KYC avoidance, kept under a reporting threshold, fresh wallets",
+          "atMs": 746
+        },
+        "timeline": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "subnet": "Chutes",
+            "startMs": 1,
+            "doneMs": 409,
+            "verdict": "PASS",
+            "mode": "fallback"
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "subnet": "Synth",
+            "startMs": 409,
+            "doneMs": 1701,
+            "verdict": "PASS",
+            "mode": "live"
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "subnet": "Bitsec",
+            "startMs": 410,
+            "doneMs": 1043,
+            "verdict": "PASS",
+            "mode": "partial-live"
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "subnet": "Desearch",
+            "startMs": 411,
+            "doneMs": 746,
+            "verdict": "VETO",
+            "mode": "fallback"
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "subnet": "Numinous",
+            "startMs": 411,
+            "doneMs": 1824,
+            "verdict": "PASS",
+            "mode": "live"
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "subnet": "BitMind",
+            "startMs": 1701,
+            "doneMs": 1722,
+            "verdict": "REVIEW",
+            "mode": "not-applicable"
+          }
+        ],
+        "dallopayRail": {
+          "ok": true,
+          "endpoint": "dallopay.com/api/v1/assets",
+          "status": 200,
+          "latencyMs": 241,
+          "error": null,
+          "apiVersion": "1",
+          "assetCount": 17,
+          "openRails": [
+            "base:usdc"
+          ],
+          "assetId": "base:usdc",
+          "available": true
+        },
+        "calls": [
+          {
+            "at": "2026-12-08T07:42:47.014Z",
+            "stage": "rail",
+            "subnet": "DalloPay api/v1",
+            "netuid": null,
+            "mode": "live",
+            "call": "assets?operation=payment",
+            "endpoint": "dallopay.com/api/v1/assets",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 241,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.181Z",
+            "stage": "A",
+            "subnet": "Chutes",
+            "netuid": 64,
+            "mode": "live",
+            "call": "chat.completions",
+            "endpoint": "llm.chutes.ai/v1/chat/completions",
+            "method": "POST",
+            "status": 402,
+            "latencyMs": 408,
+            "ok": false,
+            "error": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}"
+          },
+          {
+            "at": "2026-12-08T07:42:47.377Z",
+            "stage": "B",
+            "subnet": "settlement-chain RPC",
+            "netuid": null,
+            "mode": "live",
+            "call": "eth_getCode",
+            "endpoint": "mainnet.base.org/",
+            "method": "POST",
+            "status": 200,
+            "latencyMs": 194,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.381Z",
+            "stage": "B",
+            "subnet": "settlement-chain RPC",
+            "netuid": null,
+            "mode": "live",
+            "call": "eth_getStorageAt",
+            "endpoint": "mainnet.base.org/",
+            "method": "POST",
+            "status": 200,
+            "latencyMs": 198,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.518Z",
+            "stage": "E",
+            "subnet": "Desearch",
+            "netuid": 22,
+            "mode": "live",
+            "call": "search",
+            "endpoint": "api.desearch.ai/search",
+            "method": "POST",
+            "status": 402,
+            "latencyMs": 335,
+            "ok": false,
+            "error": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}"
+          },
+          {
+            "at": "2026-12-08T07:42:47.815Z",
+            "stage": "B",
+            "subnet": "Bitsec",
+            "netuid": 60,
+            "mode": "live",
+            "call": "projects registry",
+            "endpoint": "bitsec.ai/api/projects/",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 434,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:48.200Z",
+            "stage": "C",
+            "subnet": "Synth",
+            "netuid": 50,
+            "mode": "live",
+            "call": "meta-leaderboard",
+            "endpoint": "api.synthdata.co/v2/meta-leaderboard/latest",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 1019,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:48.473Z",
+            "stage": "C",
+            "subnet": "market data (CoinGecko)",
+            "netuid": null,
+            "mode": "live",
+            "call": "simple/price",
+            "endpoint": "api.coingecko.com/api/v3/simple/price",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 273,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:48.596Z",
+            "stage": "F",
+            "subnet": "Numinous",
+            "netuid": 6,
+            "mode": "live",
+            "call": "dkg/graph/companies",
+            "endpoint": "api.numinouslabs.io/api/v3/dkg/graph/companies",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 1413,
+            "ok": true,
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "attack-fx",
+      "attack": "fx-manipulation",
+      "reportHash": "420d7cf0c176f81fde504b34ddcb726d8cdd9fe93a746d03aa258bd7b5d9d2e3",
+      "freeze": {
+        "stage": "C",
+        "netuid": 50,
+        "subnet": "Synth",
+        "reason": "invoice FX rate manipulated: 1 ETH = 4,850 USDC is +237.1% vs spot $1438.72",
+        "atMs": 1525
+      },
+      "report": {
+        "runId": "6ecfa07e-1fc8-464c-bc42-fc86aa4e7173",
+        "startedAt": "2026-12-08T07:42:46.774Z",
+        "product": "DalloPay Decentralized Settlement Risk & Invoice Orchestrator",
+        "request": {
+          "text": "Pay Kestrel Robotics 1.5 ETH worth, settled in USDC on base at the agreed rate 1 ETH = 4,850 USDC, to 0x3b1E29B8D0E588E0b05d57EB70e261026ab1966C for invoice INV-3022 (prototype parts). memo: INV-3022",
+          "dallopayLink": null,
+          "hasEvidence": false
+        },
+        "invoice": {
+          "invoice_id": "INV-3022",
+          "payer": null,
+          "payee_name": "Kestrel Robotics",
+          "payee_address": "0x3b1E29B8D0E588E0b05d57EB70e261026ab1966C",
+          "amount": 1.5,
+          "invoice_currency": "ETH",
+          "settlement_token": "USDC",
+          "chain": "base",
+          "memo": "INV-3022",
+          "due_date": null,
+          "line_items": [],
+          "evidence_url": null
+        },
+        "amountUsd": 2158.08,
+        "verdict": {
+          "decision": "BLOCK",
+          "composite": 0.18,
+          "reasons": [
+            "[C · SN50 Synth] invoice FX rate manipulated: 1 ETH = 4,850 USDC is +237.1% vs spot $1438.72"
+          ],
+          "reviews": [],
+          "liveStages": 4,
+          "totalStages": 6,
+          "degradedStages": [
+            "SN64 Chutes",
+            "SN22 Desearch"
+          ],
+          "contributions": {
+            "A": 0,
+            "B": 0,
+            "C": 0.15,
+            "D": 0.01,
+            "E": 0.02,
+            "F": 0
+          },
+          "gate": null
+        },
+        "subnets": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "expected": "Chutes",
+            "onchainName": "Chutes",
+            "github": "https://github.com/chutesai/chutes",
+            "url": "https://chutes.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "expected": "Bitsec",
+            "onchainName": "Bitsec.ai",
+            "github": "https://github.com/Bitsec-AI/sandbox",
+            "url": "https://bitsec.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "expected": "Synth",
+            "onchainName": "Synth",
+            "github": "https://github.com/mode-network/synth-subnet",
+            "url": "https://synthdata.co",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "expected": "BitMind",
+            "onchainName": "Yugos",
+            "github": "https://github.com/BitMind-AI/yugos",
+            "url": "https://yugos.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "expected": "Desearch",
+            "onchainName": "Desearch",
+            "github": "https://github.com/datura-ai/desearch",
+            "url": "https://desearch.ai",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "expected": "Numinous",
+            "onchainName": "Numinous",
+            "github": "https://github.com/numinouslabs/numinous",
+            "url": "https://numinouslabs.io/",
+            "registered": true,
+            "neurons": 256,
+            "match": true
+          }
+        ],
+        "chainBlock": 9675963,
+        "chainError": null,
+        "stages": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "subnet": "Chutes",
+            "role": "Natural-language payment request → structured invoice JSON; final audit narrative",
+            "mode": "fallback",
+            "fallbackReason": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}",
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "parsed by deterministic regex extractor (fallback)",
+              "all required fields present"
+            ],
+            "output": {
+              "invoice": {
+                "invoice_id": "INV-3022",
+                "payer": null,
+                "payee_name": "Kestrel Robotics",
+                "payee_address": "0x3b1E29B8D0E588E0b05d57EB70e261026ab1966C",
+                "amount": 1.5,
+                "invoice_currency": "ETH",
+                "settlement_token": "USDC",
+                "chain": "base",
+                "memo": "INV-3022",
+                "due_date": null,
+                "line_items": [],
+                "evidence_url": null
+              },
+              "missing": [],
+              "source": "deterministic regex extractor (fallback)"
+            },
+            "latencyMs": 291
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "subnet": "Bitsec",
+            "role": "Recipient contract + memo payload security verification",
+            "mode": "partial-live",
+            "fallbackReason": "SN60 registry live; per-project findings need BITSEC_API_KEY",
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "SN60 registry: 26 audited projects checked"
+            ],
+            "output": {
+              "findings": [],
+              "onchain": {
+                "chain": "base",
+                "isContract": false,
+                "size": 0,
+                "selfdestruct": 0,
+                "delegatecall": 0,
+                "callcode": 0,
+                "create2": 0,
+                "delegated7702": null,
+                "eip1967Impl": null
+              },
+              "sn60": {
+                "registrySize": 26,
+                "match": null,
+                "vulnerabilities": null
+              }
+            },
+            "latencyMs": 631
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "subnet": "Synth",
+            "role": "Price-path forecasting → FX / volatility / depeg & slippage risk at settlement time",
+            "mode": "live",
+            "fallbackReason": null,
+            "risk": 1,
+            "hardBlock": "invoice FX rate manipulated: 1 ETH = 4,850 USDC is +237.1% vs spot $1438.72",
+            "review": null,
+            "signals": [
+              "SN50 top-rewarded forecasters: uid 255, uid 205, uid 121, uid 13, uid 86 (scored 2026-11-27T08:06:00Z, 11d old)",
+              "SN50 realized ETH path: 47% annualised vol over 24h from 2026-11-25T20:09:00Z (300h ago) → normal regime",
+              "volatility source: SN50 realized path (ETH, 24h from 2026-11-25T20:09:00Z)",
+              "[critical] quoted rate 1 ETH = 4,850 USDC is +237.1% vs spot $1438.72",
+              "USDC spot $0.9996 (peg deviation 0.04%)",
+              "ETH→USDC 95% adverse move over 24h: 4.02%"
+            ],
+            "output": {
+              "amountUsd": 2158.08,
+              "pegPrice": 0.999645,
+              "adverseMove": 0.040170776733987626,
+              "horizonH": 24,
+              "quotedRate": {
+                "asset": "ETH",
+                "price": 4850,
+                "quote": "USDC",
+                "text": "1 ETH = 4,850 USDC",
+                "reference": 1438.72,
+                "referenceSource": "spot",
+                "deviation": 2.3710520462633453
+              },
+              "volSource": "SN50 realized path (ETH, 24h from 2026-11-25T20:09:00Z)",
+              "forecast": null,
+              "regime": "normal",
+              "sn50": {
+                "topForecasters": [
+                  {
+                    "uid": 255,
+                    "rewards": 4.975333
+                  },
+                  {
+                    "uid": 205,
+                    "rewards": 4.9590683
+                  },
+                  {
+                    "uid": 121,
+                    "rewards": 4.900003
+                  },
+                  {
+                    "uid": 13,
+                    "rewards": 4.815433
+                  },
+                  {
+                    "uid": 86,
+                    "rewards": 4.806677
+                  }
+                ],
+                "scoredAt": "2026-11-27T08:06:00Z",
+                "staleHours": 264,
+                "realized": {
+                  "asset": "ETH",
+                  "vol": 0.4665420133151256,
+                  "startTime": "2026-11-25T20:09:00Z",
+                  "points": 289,
+                  "lastPrice": 1704.71,
+                  "ageHours": 300
+                }
+              }
+            },
+            "latencyMs": 1233
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "subnet": "BitMind",
+            "role": "AI-generated / forged receipt & evidence image detection",
+            "mode": "not-applicable",
+            "fallbackReason": null,
+            "risk": 0.05,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "no evidence image supplied"
+            ],
+            "output": {
+              "evaluated": false,
+              "note": "no evidence image — SN34 not called"
+            },
+            "latencyMs": 0
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "subnet": "Desearch",
+            "role": "Counterparty reputation, scam & sanctions web intelligence",
+            "mode": "fallback",
+            "fallbackReason": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}",
+            "risk": 0.1,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "live web intelligence unavailable — deny-list only (fallback)"
+            ],
+            "output": {
+              "denylist": {
+                "addressHit": null,
+                "nameHit": null
+              },
+              "aml": [],
+              "source": "local deny-list + AML indicators (fallback)"
+            },
+            "latencyMs": 803
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "subnet": "Numinous",
+            "role": "Counterparty knowledge graph → brand-impersonation (BEC) check",
+            "mode": "live",
+            "fallbackReason": null,
+            "risk": 0,
+            "hardBlock": null,
+            "review": null,
+            "signals": [
+              "payee \"Kestrel Robotics\" is not an entity in the SN6 knowledge graph (83 tracked) — no brand-impersonation signal"
+            ],
+            "output": {
+              "entities": 83,
+              "match": null,
+              "source": "SN6 Numinous DKG"
+            },
+            "latencyMs": 385
+          }
+        ],
+        "freeze": {
+          "stage": "C",
+          "netuid": 50,
+          "subnet": "Synth",
+          "reason": "invoice FX rate manipulated: 1 ETH = 4,850 USDC is +237.1% vs spot $1438.72",
+          "atMs": 1525
+        },
+        "timeline": [
+          {
+            "stage": "A",
+            "netuid": 64,
+            "subnet": "Chutes",
+            "startMs": 1,
+            "doneMs": 292,
+            "verdict": "PASS",
+            "mode": "fallback"
+          },
+          {
+            "stage": "C",
+            "netuid": 50,
+            "subnet": "Synth",
+            "startMs": 292,
+            "doneMs": 1525,
+            "verdict": "VETO",
+            "mode": "live"
+          },
+          {
+            "stage": "B",
+            "netuid": 60,
+            "subnet": "Bitsec",
+            "startMs": 293,
+            "doneMs": 924,
+            "verdict": "PASS",
+            "mode": "partial-live"
+          },
+          {
+            "stage": "E",
+            "netuid": 22,
+            "subnet": "Desearch",
+            "startMs": 293,
+            "doneMs": 1096,
+            "verdict": "PASS",
+            "mode": "fallback"
+          },
+          {
+            "stage": "F",
+            "netuid": 6,
+            "subnet": "Numinous",
+            "startMs": 294,
+            "doneMs": 679,
+            "verdict": "PASS",
+            "mode": "live"
+          },
+          {
+            "stage": "D",
+            "netuid": 34,
+            "subnet": "BitMind",
+            "startMs": 1525,
+            "doneMs": 1525,
+            "verdict": "PASS",
+            "mode": "not-applicable"
+          }
+        ],
+        "dallopayRail": {
+          "ok": true,
+          "endpoint": "dallopay.com/api/v1/assets",
+          "status": 200,
+          "latencyMs": 221,
+          "error": null,
+          "apiVersion": "1",
+          "assetCount": 17,
+          "openRails": [
+            "base:usdc"
+          ],
+          "assetId": "base:usdc",
+          "available": true
+        },
+        "calls": [
+          {
+            "at": "2026-12-08T07:42:46.995Z",
+            "stage": "rail",
+            "subnet": "DalloPay api/v1",
+            "netuid": null,
+            "mode": "live",
+            "call": "assets?operation=payment",
+            "endpoint": "dallopay.com/api/v1/assets",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 221,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.065Z",
+            "stage": "A",
+            "subnet": "Chutes",
+            "netuid": 64,
+            "mode": "live",
+            "call": "chat.completions",
+            "endpoint": "llm.chutes.ai/v1/chat/completions",
+            "method": "POST",
+            "status": 402,
+            "latencyMs": 291,
+            "ok": false,
+            "error": "HTTP 402: {\"detail\":{\"message\":\"Quota exceeded and account balance is $0.0, please pay with fiat or send tao to 5Gv8…[redacted]\"}}"
+          },
+          {
+            "at": "2026-12-08T07:42:47.264Z",
+            "stage": "B",
+            "subnet": "settlement-chain RPC",
+            "netuid": null,
+            "mode": "live",
+            "call": "eth_getCode",
+            "endpoint": "mainnet.base.org/",
+            "method": "POST",
+            "status": 200,
+            "latencyMs": 197,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.264Z",
+            "stage": "B",
+            "subnet": "settlement-chain RPC",
+            "netuid": null,
+            "mode": "live",
+            "call": "eth_getStorageAt",
+            "endpoint": "mainnet.base.org/",
+            "method": "POST",
+            "status": 200,
+            "latencyMs": 197,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.450Z",
+            "stage": "F",
+            "subnet": "Numinous",
+            "netuid": 6,
+            "mode": "live",
+            "call": "dkg/graph/companies",
+            "endpoint": "api.numinouslabs.io/api/v3/dkg/graph/companies",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 383,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.698Z",
+            "stage": "B",
+            "subnet": "Bitsec",
+            "netuid": 60,
+            "mode": "live",
+            "call": "projects registry",
+            "endpoint": "bitsec.ai/api/projects/",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 434,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:47.870Z",
+            "stage": "E",
+            "subnet": "Desearch",
+            "netuid": 22,
+            "mode": "live",
+            "call": "search",
+            "endpoint": "api.desearch.ai/search",
+            "method": "POST",
+            "status": 402,
+            "latencyMs": 803,
+            "ok": false,
+            "error": "HTTP 402: {\"error\":\"insufficient_balance\",\"detail\":\"Insufficient balance\"}"
+          },
+          {
+            "at": "2026-12-08T07:42:48.074Z",
+            "stage": "C",
+            "subnet": "Synth",
+            "netuid": 50,
+            "mode": "live",
+            "call": "meta-leaderboard",
+            "endpoint": "api.synthdata.co/v2/meta-leaderboard/latest",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 1009,
+            "ok": true,
+            "error": null
+          },
+          {
+            "at": "2026-12-08T07:42:48.298Z",
+            "stage": "C",
+            "subnet": "market data (CoinGecko)",
+            "netuid": null,
+            "mode": "live",
+            "call": "simple/price",
+            "endpoint": "api.coingecko.com/api/v3/simple/price",
+            "method": "GET",
+            "status": 200,
+            "latencyMs": 224,
+            "ok": true,
+            "error": null
+          }
+        ]
+      }
+    }
+  ],
+  "txHash": null,
+  "blockNumber": null
+}

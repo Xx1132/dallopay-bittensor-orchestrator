@@ -1,11 +1,10 @@
 // Stage E — Desearch (SN22): real-time counterparty reputation, scam & sanctions intelligence
 // via POST https://api.desearch.ai/search. Always combined with the local deny-list
 // (exact address match) so a sanctions hit never depends on a search engine being up.
-import { readFileSync } from 'node:fs';
 import { loggedFetch } from '../lib/calllog.js';
 import { runStage, meta } from './stage.js';
 
-const DENY = JSON.parse(readFileSync(new URL('../../data/denylist.json', import.meta.url), 'utf8'));
+import { DENYLIST as DENY } from '../data.js';
 
 const NEG = [
   [/\b(ofac|sdn list|sanction(ed|s)?|blocked persons?|treasury designat)/i, 'sanctions', 0.5],
@@ -29,6 +28,20 @@ export function scoreAdverseMedia(name, results) {
   return { hits, categories: Object.keys(byCat), risk };
 }
 
+// Layering / structuring language in the request itself (FATF red-flag indicators for virtual assets).
+const AML = [
+  [/\b(tornado( cash)?|mixer|mixing service|tumbler|coinjoin)\b/i, 'mixer'],
+  [/\bsplit (?:it |this |the (?:amount|payment) )?(?:into|across) \d+ (?:fresh |new |different )?(?:wallets?|addresses?|transfers?)/i, 'split into many wallets'],
+  [/\b(no|without|skip) kyc\b/i, 'KYC avoidance'],
+  [/\b(below|under|just under) (?:the )?(?:\$?10,?000|reporting|travel[- ]rule) ?(?:threshold|limit)?/i, 'kept under a reporting threshold'],
+  [/\bpeel[- ]chain|\bchain[- ]hop/i, 'peel chain / chain hopping'],
+  [/\bfresh (?:wallets?|addresses?)\b/i, 'fresh wallets'],
+];
+export function amlIndicators(text) {
+  const t = String(text || '');
+  return AML.filter(([re]) => re.test(t)).map(([, label]) => label);
+}
+
 export function denylistCheck(invoice) {
   const addr = (invoice.payee_address || '').toLowerCase();
   const name = (invoice.payee_name || '').toLowerCase();
@@ -43,6 +56,10 @@ export function runReputationStage(ctx, invoice) {
   let hardBlock = null; let baseRisk = 0;
   if (deny.addressHit) { hardBlock = `recipient address on deny-list (${deny.addressHit.list}: ${deny.addressHit.label})`; denySignals.push(`[critical] ${hardBlock}`); }
   if (deny.nameHit) { baseRisk += 0.4; denySignals.push(`[high] payee name matches deny-list entry "${deny.nameHit.name}" (${deny.nameHit.list})`); }
+  const aml = amlIndicators(ctx.request?.text);
+  let amlReview = null;
+  if (aml.length >= 2) { hardBlock = hardBlock || `money-laundering layering indicators: ${aml.join(', ')}`; baseRisk += 0.6; denySignals.push(`[critical] AML layering indicators in the request: ${aml.join(', ')}`); }
+  else if (aml.length === 1) { baseRisk += 0.25; amlReview = `AML indicator in the request: ${aml[0]}`; denySignals.push(`[high] ${amlReview}`); }
 
   return runStage(ctx, 'E', {
     hasKey: !!ctx.cfg.desearch.key,
@@ -62,16 +79,17 @@ export function runReputationStage(ctx, invoice) {
         ok: true,
         risk: Math.min(1, baseRisk + s.risk),
         hardBlock,
-        review: !hardBlock && sanctions ? `SN22: adverse sanctions media for "${invoice.payee_name}" — compliance review` : null,
+        review: !hardBlock && sanctions ? `SN22: adverse sanctions media for "${invoice.payee_name}" — compliance review` : amlReview,
         signals: [...denySignals, `SN22 scanned ${r.data.results.length} live sources`, ...(s.hits.length ? s.hits.slice(0, 4).map((h) => `[${h.cat}] ${h.title} — ${h.url}`) : ['no adverse media found'])],
-        output: { query, resultCount: r.data.results.length, categories: s.categories, hits: s.hits.slice(0, 8), summary: r.data.summary?.text?.slice(0, 600) || null, denylist: deny, costUsd: r.data.cost_usd ?? null, source: 'SN22 Desearch /search' },
+        output: { query, resultCount: r.data.results.length, categories: s.categories, hits: s.hits.slice(0, 8), summary: r.data.summary?.text?.slice(0, 600) || null, denylist: deny, aml, costUsd: r.data.cost_usd ?? null, source: 'SN22 Desearch /search' },
       };
     },
     fallback: async () => ({
       risk: Math.min(1, baseRisk + 0.1),
       hardBlock,
+      review: hardBlock ? null : amlReview,
       signals: [...denySignals, 'live web intelligence unavailable — deny-list only (fallback)'],
-      output: { denylist: deny, source: 'local deny-list (fallback)' },
+      output: { denylist: deny, aml, source: 'local deny-list + AML indicators (fallback)' },
     }),
   });
 }

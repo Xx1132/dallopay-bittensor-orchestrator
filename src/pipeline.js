@@ -14,6 +14,21 @@ import { runKnowledgeStage } from './subnets/sn6-numinous.js';
 import { findLink, readLink, invoiceFromLink, linkFindings } from './dallopay-link.js';
 import { decide, DEFAULT_POLICY } from './policy.js';
 import { buildPaymentRequirements, signTicket, sha256 } from './x402.js';
+import { loggedFetch } from './lib/calllog.js';
+import { reportDigest } from './memo.js';
+
+/** DalloPay's live public API: is the settlement asset an open payment rail on dallopay.com right now? */
+export async function dallopayRail({ log, cfg = defaultConfig, fetchImpl, assetId = null } = {}) {
+  const r = await loggedFetch(log, { stage: 'rail', subnet: 'DalloPay api/v1', netuid: null, mode: 'live', call: 'assets?operation=payment' },
+    `${cfg.dallopayOrigin}/api/v1/assets?operation=payment`, { headers: { accept: 'application/json', 'user-agent': 'dallopay-settlement-orchestrator/2.1' } }, 8000, fetchImpl);
+  const assets = r.ok && Array.isArray(r.data?.data?.assets) ? r.data.data.assets : null;
+  const open = assets ? assets.filter((a) => a.available).map((a) => a.assetId) : [];
+  return {
+    ok: !!assets, endpoint: `${cfg.dallopayOrigin.replace(/^https?:\/\//, '')}/api/v1/assets`, status: r.status, latencyMs: r.latencyMs, error: assets ? null : r.error || 'unexpected payload',
+    apiVersion: r.data?.apiVersion ?? null, assetCount: assets?.length ?? null, openRails: open,
+    assetId, available: assetId && assets ? open.includes(assetId) : null,
+  };
+}
 
 /** Compare on-chain identities with the subnet each stage claims to use. */
 export function identityCheck(chain) {
@@ -34,15 +49,35 @@ export async function runSettlement(request, opts = {}) {
   const policy = { ...DEFAULT_POLICY, ...(opts.policy || {}) };
   const log = opts.log || new CallLog();
   const runId = opts.runId || randomUUID();
-  const emit = opts.emit || (() => {});
+  const outerEmit = opts.emit || (() => {});
   const startedAt = new Date().toISOString();
   const t0 = performance.now();
+  // Fail-closed: the first subnet veto freezes the settlement at once; later stages still finish for the audit.
+  const timeline = []; let freeze = null;
+  const emit = (ev) => {
+    const at = Math.round(performance.now() - t0);
+    if (ev.type === 'stage:start') timeline.push({ stage: ev.stage, netuid: ev.netuid, subnet: ev.subnet, startMs: at, doneMs: null, verdict: null });
+    if (ev.type === 'stage:done') {
+      const row = timeline.find((t) => t.stage === ev.stage && t.doneMs === null);
+      const verdict = ev.result.hardBlock ? 'VETO' : ev.result.review ? 'REVIEW' : 'PASS';
+      if (row) Object.assign(row, { doneMs: at, verdict, mode: ev.result.mode });
+      outerEmit({ ...ev, atMs: at });
+      if (verdict === 'VETO' && !freeze) {
+        freeze = { stage: ev.stage, netuid: ev.result.netuid, subnet: ev.result.subnet, reason: ev.result.hardBlock, atMs: at };
+        outerEmit({ type: 'freeze', ...freeze });
+      }
+      return;
+    }
+    outerEmit({ ...ev, atMs: at });
+  };
   log.onEntry((e) => emit({ type: 'call', entry: e }));
   const ctx = { cfg, log, emit, fetch: opts.fetch, subnets: SUBNETS, policy, request };
 
   emit({ type: 'run:start', runId, startedAt });
   const chainP = verifySubnetsOnChain(Object.values(SUBNETS).map((s) => s.netuid), { log, cfg, fetchImpl: opts.fetch })
     .then((c) => { const id = identityCheck(c); const out = { ...c, ...id }; emit({ type: 'chain', chain: out }); return out; });
+
+  const railP = dallopayRail({ log, cfg, fetchImpl: opts.fetch }).catch((e) => ({ ok: false, error: e.message }));
 
   // A DalloPay payment link in the request is read from DalloPay's public API and becomes the invoice.
   const linkId = request.dallopayLink ? findLink(request.dallopayLink) || findLink(`https://dallopay.com/pay/${String(request.dallopayLink).trim()}`) : findLink(request.text);
@@ -74,7 +109,15 @@ export async function runSettlement(request, opts = {}) {
   const chain = await chainP;
   const usdLike = ['USD', 'USDC', 'USDT', 'DAI', 'PYUSD'].includes(invoice.invoice_currency);
   const amountUsd = stages.find((s) => s.stage === 'C')?.output?.amountUsd ?? (usdLike ? invoice.amount ?? 0 : 0);
+  const rail = await railP;
+  const assetId = `${invoice.chain || 'base'}:${String(invoice.settlement_token || '').toLowerCase()}`;
+  rail.assetId = assetId; rail.available = rail.ok ? rail.openRails.includes(assetId) : null;
+  emit({ type: 'rail', rail });
   const verdict = decide(stages, { strictLive: cfg.strictLive, amountUsd, chain, policy });
+  if (rail.ok && !rail.available) {
+    verdict.reviews.push(`DalloPay api/v1 lists no open payment rail for ${assetId}`);
+    if (verdict.decision === 'APPROVE') verdict.decision = 'REVIEW';
+  }
 
   const baseReport = {
     runId, startedAt, product: 'DalloPay Decentralized Settlement Risk & Invoice Orchestrator',
@@ -82,8 +125,11 @@ export async function runSettlement(request, opts = {}) {
     invoice, amountUsd, verdict,
     subnets: chain.rows, chainBlock: chain.block, chainError: chain.error || null,
     stages,
+    freeze, timeline, dallopayRail: rail,
   };
-  const reportHash = sha256({ ...baseReport, calls: log.entries });
+  // The hash covers the evidence and every call made up to the decision; the SN64 narrative call that follows is kept apart.
+  const auditCalls = log.entries.slice();
+  const reportHash = reportDigest({ ...baseReport, calls: auditCalls });
 
   let settlement;
   if (verdict.decision === 'APPROVE') {
@@ -99,7 +145,7 @@ export async function runSettlement(request, opts = {}) {
   }
 
   const narrative = await auditNarrative(ctx, baseReport, verdict);
-  const report = { ...baseReport, settlement, narrative, reportHash, calls: log.entries, durationMs: Math.round(performance.now() - t0) };
+  const report = { ...baseReport, settlement, narrative, reportHash, calls: auditCalls, narrativeCalls: log.entries.slice(auditCalls.length), durationMs: Math.round(performance.now() - t0) };
   report.markdown = renderMarkdown(report);
   emit({ type: 'run:done', report });
   return report;
@@ -142,7 +188,7 @@ export function renderMarkdown(r) {
     ...(!v.reasons.length && !v.reviews.length ? ['- All gates passed.'] : []), '',
     '## Rationale', '', `${r.narrative.text}`, '', `_source: ${r.narrative.source}_`, '',
     '## Call log', '', '| Time | Stage | Target | Call | Status | Latency |', '|---|---|---|---|---|---|',
-    ...r.calls.map((c) => `| ${c.at.slice(11, 23)} | ${c.stage} | ${c.netuid ? `SN${c.netuid} ` : ''}${c.subnet} | ${c.call} → ${c.endpoint} | ${c.ok ? c.status : `ERR ${c.status} ${String(c.error || '').slice(0, 60).replace(/\|/g, '/')}`} | ${c.latencyMs} ms |`),
+    ...[...r.calls, ...(r.narrativeCalls || [])].map((c) => `| ${c.at.slice(11, 23)} | ${c.stage} | ${c.netuid ? `SN${c.netuid} ` : ''}${c.subnet} | ${c.call} → ${c.endpoint} | ${c.ok ? c.status : `ERR ${c.status} ${String(c.error || '').slice(0, 60).replace(/\|/g, '/')}`} | ${c.latencyMs} ms |`),
   ];
   return lines.join('\n');
 }

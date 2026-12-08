@@ -2,13 +2,16 @@
 // (or whose live call fails / times out) runs its labelled deterministic fallback.
 // Keys may also live in a local .env (git-ignored, written by scripts/set-keys.ps1); real env vars win.
 import { readFileSync, existsSync } from 'node:fs';
-const dotenv = new URL('../.env', import.meta.url);
-if (!process.env.NODE_TEST_CONTEXT && existsSync(dotenv)) {
-  for (const line of readFileSync(dotenv, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+try {
+  // Node only: a Cloudflare Worker gets its keys from secrets (process.env) and has no .env file.
+  const dotenv = new URL('../.env', import.meta.url);
+  if (!process.env.NODE_TEST_CONTEXT && existsSync(dotenv)) {
+    for (const line of readFileSync(dotenv, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+    }
   }
-}
+} catch { /* no file system */ }
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 
 export const config = {
