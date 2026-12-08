@@ -1,6 +1,6 @@
 # 60초 데모 영상 촬영 순서
 
-> 완성본: [demo-video.mp4](demo-video.mp4) (79초, 1920×1080, 60fps, 영어 내레이션과 자막). 흐름: Finney metagraph 스테이크 가중치 → 여섯 서브넷의 스테이크 가중 합의로 정산 승인 → Fail-Closed Adversarial Replay(세 공격, 첫 거부에 정산 동결) → 보고서 해시와 Base Sepolia memo, verify.mjs 확인. 만드는 방법은 [video/](../video/README.md)에 있습니다. 아래 순서는 손으로 다시 찍을 때의 예전 대본입니다.
+> 완성본: [demo-video.mp4](demo-video.mp4) (90초, 1920×1080, 60fps, 영어 내레이션과 자막). 흐름: 여섯 서브넷이 깨끗한 청구서를 승인 → 공격 재현(세 공격, 첫 거부에 정산 동결) → 메모에 숨은 approve() 차단 → 누구나 다시 계산할 수 있는 감사 보고서 해시. 만드는 방법은 [video/demo-90s](../video/demo-90s/kit/README.md)에 있습니다. 아래 순서는 손으로 다시 찍을 때의 예전 대본입니다.
 
 영어 내레이션(심사위원용)과 화면 동작을 시간 순서로 적었습니다. 화면은 로컬 서버(`npm start` → http://localhost:8787)로 찍습니다.
 재생(REPLAY) 화면이 아니라 실제 호출이 보여야 하기 때문입니다.
